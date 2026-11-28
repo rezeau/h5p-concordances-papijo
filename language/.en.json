@@ -1,0 +1,403 @@
+{
+  "semantics": [
+    {
+      "label": "Tutorial and Examples: <a href=\"http://www.h5p.rezeau.org\" target=\"_blank\" rel=\"noopener\">Papi Jo's H5P WordPress site</a></span>",
+      "description": "<span style=\"color: white;margin-top: -20px;display: table-caption;font-size: large;\">█</span>"
+    },
+    {
+      "label": "Activity",
+      "description": "Paste concordance lines containing the target word. Gaps are generated automatically. Configure LancsBox X to export only LEFT, NODE and RIGHT columns; three-column tab-separated exports are supported.",
+      "fields": [
+        {
+          "label": "Title"
+        },
+        {
+          "label": "Task description",
+          "default": "Guess the missing keyword in each of these contexts.",
+          "description": "A guide telling the user how to do this task."
+        },
+        {
+          "label": "Global distractors",
+          "description": "Enter one word or expression per line. The global answer pool also includes the correct words from every Set. Distractors remain stored but are inactive in typed-answer mode."
+        },
+        {
+          "label": "Enable categories"
+        },
+        {
+          "label": "Sets",
+          "entity": "Set",
+          "widgets": [
+            {
+              "label": "Default"
+            }
+          ],
+          "field": {
+            "label": "Set",
+            "fields": [
+              {
+                "label": "Concordance Word",
+                "description": "Correct words must be unique across all Sets after Unicode normalization, surrounding-whitespace trimming and case-insensitive comparison. The standard editor does not check duplicates; duplicate words may still be saved."
+              },
+              {
+                "label": "Context",
+                "description": "Paste concordance lines containing the target word. Gaps are generated automatically. Supports ordinary KWIC and LancsBox X three-column tab-separated exports (LEFT, NODE, RIGHT). Do not mix formats or insert underscore gaps. Surrounding ordinary KWIC spacing is preserved."
+              },
+              {
+                "label": "Category",
+                "description": "One optional category name for this Set. A comma is part of the name, not a category separator. Used only when categories are enabled."
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "label": "Behavioural settings",
+      "description": "Choose a fixed answer mode or let learners choose before starting. Typed settings also apply when learners choose Type word. Dropdown and typed answers use separate saved-state formats.",
+      "fields": [
+        {
+          "label": "Set order",
+          "options": [
+            {
+              "label": "Shuffle Sets (default)"
+            },
+            {
+              "label": "Keep author-defined order"
+            }
+          ]
+        },
+        {
+          "label": "Answer mode",
+          "options": [
+            {
+              "label": "Select the correct word from a dropdown list"
+            },
+            {
+              "label": "Type the correct word in a text field"
+            },
+            {
+              "label": "Allow the learner to select the answer mode"
+            }
+          ]
+        },
+        {
+          "label": "Enable progressive letter hints in Typed answer mode",
+          "description": "Allow learners to request progressive letter hints after making incorrect attempts. Each hint reduces the available score by 0.5 points."
+        },
+        {
+          "label": "Points deducted per incorrect attempt",
+          "description": "Used only for typed answers. Each solved Set has a maximum of 2 points.",
+          "options": [
+            {
+              "label": "1 point (existing scoring, default)"
+            },
+            {
+              "label": "0.5 point (more forgiving scoring)"
+            }
+          ]
+        },
+        {
+          "label": "Minor spelling errors",
+          "description": "One character edit is considered only for single words with at least five target characters. Short words and expressions require exact spelling.",
+          "options": [
+            {
+              "label": "Treat as a regular mistake (default)"
+            },
+            {
+              "label": "Warn the learner"
+            }
+          ]
+        },
+        {
+          "label": "Free spelling warnings per Set",
+          "options": [
+            {
+              "label": "1 warning"
+            },
+            {
+              "label": "2 warnings"
+            },
+            {
+              "label": "3 warnings"
+            },
+            {
+              "label": "Unlimited warnings"
+            }
+          ]
+        },
+        {
+          "label": "Enable \"Retry\" button",
+          "description": "Allow learners to restart the activity after completing it."
+        },
+        {
+          "label": "Enable Show solution"
+        }
+      ]
+    },
+    {
+      "label": "Learner text",
+      "fields": [
+        {
+          "label": "Default activity title",
+          "default": "Concordances Papi Jo"
+        },
+        {
+          "label": "Activity instructions",
+          "default": "Select the word or expression that completes each concordance Set."
+        },
+        {
+          "label": "Select category",
+          "default": "Select a category"
+        },
+        {
+          "label": "All categories",
+          "default": "All categories"
+        },
+        {
+          "label": "Uncategorized",
+          "default": "Uncategorized"
+        },
+        {
+          "label": "Selected category",
+          "default": "Category: @category"
+        },
+        {
+          "label": "Answer mode label",
+          "default": "Answer mode"
+        },
+        {
+          "label": "Dropdown mode choice",
+          "default": "Select word"
+        },
+        {
+          "label": "Typed mode choice",
+          "default": "Type word"
+        },
+        {
+          "label": "Start",
+          "default": "Start"
+        },
+        {
+          "label": "Set progress",
+          "default": "Set @current of @total"
+        },
+        {
+          "label": "Answer label",
+          "default": "Concordance word"
+        },
+        {
+          "label": "Answer prompt",
+          "default": "Select a word or expression"
+        },
+        {
+          "label": "Check",
+          "default": "Check"
+        },
+        {
+          "label": "Next",
+          "default": "Next"
+        },
+        {
+          "label": "View results button",
+          "default": "View results"
+        },
+        {
+          "label": "Retry activity",
+          "default": "Retry activity"
+        },
+        {
+          "label": "Correct feedback",
+          "default": "Correct"
+        },
+        {
+          "label": "Incorrect feedback",
+          "default": "Incorrect"
+        },
+        {
+          "label": "Missing answer feedback",
+          "default": "Select an answer before checking."
+        },
+        {
+          "label": "Results title",
+          "default": "Results"
+        },
+        {
+          "label": "Total score",
+          "default": "Final score: @score/@max"
+        },
+        {
+          "label": "First-attempt successes",
+          "default": "Correct on the first attempt: @count"
+        },
+        {
+          "label": "Second-attempt successes",
+          "default": "Correct on the second attempt: @count"
+        },
+        {
+          "label": "Later successes",
+          "default": "Correct on the third or a later attempt: @count"
+        },
+        {
+          "label": "Result Set heading",
+          "default": "Set"
+        },
+        {
+          "label": "Result word heading",
+          "default": "Word"
+        },
+        {
+          "label": "Result attempts heading",
+          "default": "Attempts"
+        },
+        {
+          "label": "Result score heading",
+          "default": "Score"
+        },
+        {
+          "label": "Preview Set label",
+          "default": "Set @set"
+        },
+        {
+          "label": "Invalid content title",
+          "default": "Content needs correction"
+        },
+        {
+          "label": "Invalid content description",
+          "default": "The activity is unavailable. The author must correct the following problems."
+        },
+        {
+          "label": "Unexpected checking failure",
+          "default": "Checking is unavailable. Please reload the activity."
+        },
+        {
+          "label": "End of sequence",
+          "default": "You have reached the end of this sequence."
+        },
+        {
+          "label": "One accepted attempt",
+          "default": "@count attempt"
+        },
+        {
+          "label": "Multiple accepted attempts",
+          "default": "@count attempts"
+        },
+        {
+          "label": "Typed-answer instructions",
+          "default": "Type the word or expression that completes each concordance Set."
+        },
+        {
+          "label": "Spelling warning",
+          "default": "Check your spelling. Change your answer and try again. This warning does not cost an attempt."
+        },
+        {
+          "label": "Spelling warning with submitted answer",
+          "default": "Check your spelling: @answer",
+          "description": "Use @answer for the learner’s submitted answer."
+        },
+        {
+          "label": "Incorrect after spelling warnings are exhausted",
+          "default": "Incorrect — You have used all your free spelling warnings."
+        },
+        {
+          "label": "hint",
+          "default": "Hint"
+        },
+        {
+          "label": "hintLocked",
+          "default": "Hint locked: make two scored incorrect attempts."
+        },
+        {
+          "label": "hintLockedWarnings",
+          "default": "Hint locked: make two scored incorrect attempts or use all free spelling warnings for this Set."
+        },
+        {
+          "label": "hintAvailable",
+          "default": "Hint available"
+        },
+        {
+          "label": "hintAfterRequest",
+          "default": "Submit an answer with a longer correct prefix to unlock the next hint. At zero points, make a new scored submission."
+        },
+        {
+          "label": "hintRevealed",
+          "default": "Letter hint: @hint"
+        },
+        {
+          "label": "hintDescription",
+          "default": "Each underscore represents an unrevealed letter."
+        }
+      ]
+    },
+    {
+      "label": "Accessibility text",
+      "fields": [
+        {
+          "label": "Gap text",
+          "default": "missing word"
+        },
+        {
+          "label": "Correct answer announcement",
+          "default": "Correct. The missing word is @word."
+        },
+        {
+          "label": "Incorrect answer announcement",
+          "default": "Incorrect. Try again."
+        },
+        {
+          "label": "Scrollable Context label",
+          "default": "Concordance context. Scroll horizontally to read long lines."
+        },
+        {
+          "label": "Accessible Context label",
+          "default": "Concordance context in reading order"
+        },
+        {
+          "label": "Missing-letter explanation",
+          "default": "A letter is missing."
+        }
+      ]
+    },
+    {
+      "label": "Author validation text",
+      "description": "Runtime diagnostic messages. Standard editor saving is not intercepted. Alignment warnings remain deferred.",
+      "fields": [
+        {
+          "label": "Duplicate correct word error",
+          "default": "Sets @sets use the same correct word after Unicode normalization, surrounding-whitespace trimming and case-insensitive comparison."
+        },
+        {
+          "label": "No Sets error",
+          "default": "At least one Set is required."
+        },
+        {
+          "label": "Missing word error",
+          "default": "Set @set: A correct word is required."
+        },
+        {
+          "label": "Missing Context error",
+          "default": "Set @set: Context is required."
+        },
+        {
+          "label": "Automatic target missing",
+          "default": "Set @set, line @line: No safely matched target word. Automatic gaps require a matching occurrence on every nonempty line and grapheme segmentation support."
+        },
+        {
+          "label": "Manual gap in automatic mode",
+          "default": "Set @set, line @line: Underscore gaps are unsupported. Paste the original target word."
+        },
+        {
+          "label": "Malformed LancsBox row",
+          "default": "Set @set, line @line: Malformed LancsBox row; expected LEFT, NODE and RIGHT in exactly three tab-separated fields."
+        },
+        {
+          "label": "Mixed Context formats",
+          "default": "Set @set, line @line: Do not mix ordinary KWIC lines and LancsBox rows in one Context."
+        },
+        {
+          "label": "Ambiguous LancsBox row",
+          "default": "Set @set, line @line: Ambiguous tabular input; NODE must contain a safe match for the target word. Use LEFT, NODE and RIGHT columns only."
+        }
+      ]
+    }
+  ]
+}

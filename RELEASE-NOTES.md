@@ -1,3 +1,28 @@
+# H5P.ConcordancesPapiJo 1.1.7 — prepared for WordPress acceptance
+
+- French localization of the content editor.
+- French localization of the learner interface, accessibility text and validation messages.
+- English and French language selection.
+- Preserves the author's accepted translations and the source filenames
+  `language/.en.json` and `language/fr.json` without changes.
+- Bundles `fr.json`; intentionally excludes the dot-prefixed `.en.json` reference.
+  H5P uses `semantics.json` for English defaults.
+- No runtime, CSS, scoring, saved-state or parent integration changes; no `upgrades.js` needed.
+
+Maintainer-reported manual H5P CLI checks passed the French editor and learner
+interfaces, English/French selection, and selection after renaming `en.json` to
+`.en.json`. The package awaits manual WordPress acceptance. No deployment,
+commit, tag, push or publication is part of this preparation.
+
+Preparation checks found that `spellingWarningAnswer.default` and `.description`
+are swapped in the accepted `.en.json` reference relative to `semantics.json`.
+Both accepted language files are preserved unchanged; French placement is correct,
+and packaged English uses the correct defaults from `semantics.json`.
+The official H5P package validator passes with no errors. See the
+[preparation report](release/1.1.7/PREPARATION.md) for checks and package details.
+
+---
+
 # H5P.ConcordancesPapiJo 1.1.6 — prepared for WordPress acceptance
 
 - Adds the standard H5P rich-text Task description editor, with backward

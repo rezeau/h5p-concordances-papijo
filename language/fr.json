@@ -1,0 +1,403 @@
+{
+  "semantics": [
+    {
+      "label": "Tutoriel et exemples : <a href=\"http://www.h5p.rezeau.org\" target=\"_blank\" rel=\"noopener\">Le site WordPress H5P de Papi Jo</a></span>",
+      "description": "<span style=\"color: white;margin-top: -20px;display: table-caption;font-size: large;\">█</span>"
+    },
+    {
+      "label": "Activité",
+      "description": "Collez les lignes de concordance contenant le mot-clé. Les lacunes sont générées automatiquement. Configurez LancsBox X pour exporter uniquement les colonnes LEFT, NODE et RIGHT ; les exports à trois colonnes séparées par des tabulations sont pris en charge.",
+      "fields": [
+        {
+          "label": "Titre"
+        },
+        {
+          "label": "Consigne",
+          "default": "Devinez le mot-clé manquant dans chacun de ces contextes.",
+          "description": "Indiquez à l’apprenant comment réaliser cette activité."
+        },
+        {
+          "label": "Distracteurs communs",
+          "description": "Saisissez un mot ou une expression par ligne. La liste commune des réponses comprend également les mots corrects de toutes les séries. Les distracteurs sont conservés mais restent inactifs en mode de réponse saisie."
+        },
+        {
+          "label": "Activer les catégories"
+        },
+        {
+          "label": "Séries",
+          "entity": "Série",
+          "widgets": [
+            {
+              "label": "Par défaut"
+            }
+          ],
+          "field": {
+            "label": "Série",
+            "fields": [
+              {
+                "label": "Mot-clé",
+                "description": "Les mots corrects doivent être uniques dans toutes les séries après normalisation Unicode, suppression des espaces en début et en fin de chaîne et comparaison sans distinction de casse. L’éditeur standard ne vérifie pas les doublons ; ceux-ci peuvent donc être enregistrés."
+              },
+              {
+                "label": "Contexte",
+                "description": "Collez les lignes de concordance contenant le mot-clé. Les lacunes sont générées automatiquement. Les formats KWIC standard et LancsBox X à trois colonnes séparées par des tabulations (LEFT, NODE, RIGHT) sont pris en charge. Ne mélangez pas les formats et n’insérez pas de lacunes sous forme de tirets bas. Les espaces du format KWIC standard sont conservés."
+              },
+              {
+                "label": "Catégorie",
+                "description": "Nom de catégorie facultatif pour cette série. Une virgule fait partie du nom et ne sépare pas les catégories. Utilisé uniquement si les catégories sont activées."
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "label": "Paramètres comportementaux",
+      "description": "Imposez un mode de réponse ou laissez l’apprenant le choisir avant de commencer. Les paramètres de saisie s’appliquent également lorsque l’apprenant choisit de saisir le mot. Les deux modes utilisent des formats distincts de sauvegarde de l’état.",
+      "fields": [
+        {
+          "label": "Ordre des séries",
+          "options": [
+            {
+              "label": "Ordre aléatoire (par défaut)"
+            },
+            {
+              "label": "Conserver l’ordre défini par l’auteur"
+            }
+          ]
+        },
+        {
+          "label": "Mode de réponse",
+          "options": [
+            {
+              "label": "Sélectionner le mot correct dans une liste déroulante"
+            },
+            {
+              "label": "Saisir le mot correct dans un champ de texte"
+            },
+            {
+              "label": "Laisser l’apprenant choisir le mode de réponse"
+            }
+          ]
+        },
+        {
+          "label": "Activer les indices progressifs en mode de réponse saisie",
+          "description": "Permet aux apprenants de demander des indices sous forme de lettres après des tentatives incorrectes. Chaque indice réduit le score disponible de 0,5 point."
+        },
+        {
+          "label": "Points déduits par tentative incorrecte",
+          "description": "Uniquement pour les réponses saisies. Chaque série résolue rapporte au maximum 2 points.",
+          "options": [
+            {
+              "label": "1 point (barème actuel, par défaut)"
+            },
+            {
+              "label": "0,5 point (barème plus indulgent)"
+            }
+          ]
+        },
+        {
+          "label": "Erreurs orthographiques mineures",
+          "description": "Une modification d’un seul caractère est prise en compte uniquement pour les mots isolés comportant au moins cinq caractères. Les mots courts et les expressions exigent une orthographe exacte.",
+          "options": [
+            {
+              "label": "Traiter comme une erreur ordinaire (par défaut)"
+            },
+            {
+              "label": "Avertir l’apprenant"
+            }
+          ]
+        },
+        {
+          "label": "Avertissements orthographiques sans pénalité par série",
+          "options": [
+            {
+              "label": "1 avertissement"
+            },
+            {
+              "label": "2 avertissements"
+            },
+            {
+              "label": "3 avertissements"
+            },
+            {
+              "label": "Nombre illimité d’avertissements"
+            }
+          ]
+        },
+        {
+          "label": "Activer le bouton « Recommencer »",
+          "description": "Permet aux apprenants de recommencer l’activité après l’avoir terminée."
+        },
+        {
+          "label": "Activer l’affichage de la solution"
+        }
+      ]
+    },
+    {
+      "label": "Textes affichés à l’apprenant",
+      "fields": [
+        {
+          "label": "Titre par défaut de l’activité",
+          "default": "Concordances Papi Jo"
+        },
+        {
+          "label": "Consigne de l’activité",
+          "default": "Sélectionnez le mot ou l’expression qui complète chaque série de concordances."
+        },
+        {
+          "label": "Sélection de la catégorie",
+          "default": "Sélectionnez une catégorie"
+        },
+        {
+          "label": "Toutes les catégories",
+          "default": "Toutes les catégories"
+        },
+        {
+          "label": "Sans catégorie",
+          "default": "Sans catégorie"
+        },
+        {
+          "label": "Catégorie sélectionnée",
+          "default": "Catégorie : @category"
+        },
+        {
+          "label": "Libellé du mode de réponse",
+          "default": "Mode de réponse"
+        },
+        {
+          "label": "Choix du mode liste déroulante",
+          "default": "Sélectionner le mot"
+        },
+        {
+          "label": "Choix du mode saisie",
+          "default": "Saisir le mot"
+        },
+        {
+          "label": "Commencer",
+          "default": "Commencer"
+        },
+        {
+          "label": "Progression dans les séries",
+          "default": "Série @current sur @total"
+        },
+        {
+          "label": "Libellé de la réponse",
+          "default": "Mot-clé"
+        },
+        {
+          "label": "Invitation à répondre",
+          "default": "Sélectionnez un mot ou une expression"
+        },
+        {
+          "label": "Vérifier",
+          "default": "Vérifier"
+        },
+        {
+          "label": "Suivant",
+          "default": "Suivant"
+        },
+        {
+          "label": "Bouton d’affichage des résultats",
+          "default": "Voir les résultats"
+        },
+        {
+          "label": "Recommencer l’activité",
+          "default": "Recommencer l’activité"
+        },
+        {
+          "label": "Feedback de réponse correcte",
+          "default": "Correct"
+        },
+        {
+          "label": "Feedback de réponse incorrecte",
+          "default": "Incorrect"
+        },
+        {
+          "label": "Feedback en l’absence de réponse",
+          "default": "Sélectionnez une réponse avant de vérifier."
+        },
+        {
+          "label": "Titre des résultats",
+          "default": "Résultats"
+        },
+        {
+          "label": "Score total",
+          "default": "Score final : @score/@max"
+        },
+        {
+          "label": "Réussites à la première tentative",
+          "default": "Réussites à la première tentative : @count"
+        },
+        {
+          "label": "Réussites à la deuxième tentative",
+          "default": "Réussites à la deuxième tentative : @count"
+        },
+        {
+          "label": "Réussites aux tentatives suivantes",
+          "default": "Réussites à la troisième tentative ou au-delà : @count"
+        },
+        {
+          "label": "En-tête de colonne Série",
+          "default": "Série"
+        },
+        {
+          "label": "En-tête de colonne Mot",
+          "default": "Mot"
+        },
+        {
+          "label": "En-tête de colonne Tentatives",
+          "default": "Tentatives"
+        },
+        {
+          "label": "En-tête de colonne Score",
+          "default": "Score"
+        },
+        {
+          "label": "Libellé de série dans l’aperçu",
+          "default": "Série @set"
+        },
+        {
+          "label": "Titre du contenu invalide",
+          "default": "Contenu à corriger"
+        },
+        {
+          "label": "Description du contenu invalide",
+          "default": "L’activité est indisponible. L’auteur doit corriger les problèmes suivants."
+        },
+        {
+          "label": "Échec inattendu de la vérification",
+          "default": "La vérification est indisponible. Veuillez recharger l’activité."
+        },
+        {
+          "label": "Fin de la séquence",
+          "default": "Vous êtes arrivé à la fin de cette séquence."
+        },
+        {
+          "label": "Une tentative comptabilisée",
+          "default": "@count tentative"
+        },
+        {
+          "label": "Plusieurs tentatives comptabilisées",
+          "default": "@count tentatives"
+        },
+        {
+          "label": "Consigne pour les réponses saisies",
+          "default": "Saisissez le mot ou l’expression qui complète chaque série de concordances."
+        },
+        {
+          "label": "Avertissement orthographique",
+          "default": "Vérifiez votre orthographe. Modifiez votre réponse et réessayez. Cet avertissement ne compte pas comme une tentative."
+        },
+        {
+          "label": "Avertissement orthographique avec réponse saisie",
+          "default": "Vérifiez votre orthographe : @answer",
+          "description": "Utilisez @answer pour la réponse saisie par l’apprenant."
+        },
+        {
+          "label": "Réponse incorrecte après épuisement des avertissements",
+          "default": "Incorrect — Vous avez utilisé tous vos avertissements orthographiques sans pénalité."
+        },
+        {
+          "label": "Indice",
+          "default": "Indice"
+        },
+        {
+          "label": "Indice verrouillé",
+          "default": "Indice indisponible : effectuez deux tentatives incorrectes comptabilisées."
+        },
+        {
+          "label": "Indice verrouillé avec avertissements",
+          "default": "Indice indisponible : effectuez deux tentatives incorrectes comptabilisées ou utilisez tous les avertissements orthographiques sans pénalité de cette série."
+        },
+        {
+          "label": "Indice disponible",
+          "default": "Indice disponible"
+        },
+        {
+          "label": "Après une demande d’indice",
+          "default": "Soumettez une réponse dont le début correct est plus long pour débloquer l’indice suivant. Si votre score est nul, soumettez une nouvelle réponse comptabilisée."
+        },
+        {
+          "label": "Indice révélé",
+          "default": "Indice : @hint"
+        },
+        {
+          "label": "Description de l’indice",
+          "default": "Chaque tiret bas représente une lettre non révélée."
+        }
+      ]
+    },
+    {
+      "label": "Textes d’accessibilité",
+      "fields": [
+        {
+          "label": "Texte de la lacune",
+          "default": "mot manquant"
+        },
+        {
+          "label": "Annonce de réponse correcte",
+          "default": "Correct. Le mot manquant est @word."
+        },
+        {
+          "label": "Annonce de réponse incorrecte",
+          "default": "Incorrect. Réessayez."
+        },
+        {
+          "label": "Libellé du contexte défilant",
+          "default": "Contexte de concordance. Faites défiler horizontalement pour lire les lignes longues."
+        },
+        {
+          "label": "Libellé du contexte accessible",
+          "default": "Contexte de concordance dans l’ordre de lecture"
+        },
+        {
+          "label": "Explication de lettre manquante",
+          "default": "Une lettre est manquante."
+        }
+      ]
+    },
+    {
+      "label": "Textes de validation pour l’auteur",
+      "description": "Messages de diagnostic à l’exécution. L’enregistrement dans l’éditeur standard n’est pas intercepté. Les avertissements d’alignement restent reportés.",
+      "fields": [
+        {
+          "label": "Erreur de mot correct en double",
+          "default": "Les séries @sets utilisent le même mot correct après normalisation Unicode, suppression des espaces en début et en fin de chaîne et comparaison sans distinction de casse."
+        },
+        {
+          "label": "Erreur d’absence de séries",
+          "default": "Au moins une série est requise."
+        },
+        {
+          "label": "Erreur de mot manquant",
+          "default": "Série @set : un mot correct est requis."
+        },
+        {
+          "label": "Erreur de contexte manquant",
+          "default": "Série @set : un contexte est requis."
+        },
+        {
+          "label": "Mot-clé non détecté automatiquement",
+          "default": "Série @set, ligne @line : aucune occurrence fiable du mot-clé. La génération automatique des lacunes exige une occurrence correspondante sur chaque ligne non vide et la prise en charge de la segmentation en graphèmes."
+        },
+        {
+          "label": "Lacune manuelle en mode automatique",
+          "default": "Série @set, ligne @line : les lacunes sous forme de tirets bas ne sont pas prises en charge. Collez le mot-clé original."
+        },
+        {
+          "label": "Ligne LancsBox mal formée",
+          "default": "Série @set, ligne @line : ligne LancsBox mal formée ; exactement trois champs LEFT, NODE et RIGHT séparés par des tabulations sont attendus."
+        },
+        {
+          "label": "Formats de contexte mélangés",
+          "default": "Série @set, ligne @line : ne mélangez pas les lignes KWIC standard et les lignes LancsBox dans un même contexte."
+        },
+        {
+          "label": "Ligne LancsBox ambiguë",
+          "default": "Série @set, ligne @line : données tabulaires ambiguës ; NODE doit contenir une occurrence fiable du mot-clé. Utilisez uniquement les colonnes LEFT, NODE et RIGHT."
+        }
+      ]
+    }
+  ]
+}

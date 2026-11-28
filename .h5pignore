@@ -5,3 +5,5 @@
 !styles
 !LICENSE
 !icon.svg
+!language
+language/.*

@@ -33,7 +33,7 @@ def release_plan(root, version):
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--libraries', type=Path, required=True, help='Read-only directory of installed H5P dependency libraries')
-parser.add_argument('--version', default='1.1.6', help='Release version; must match source declarations (default: 1.1.6)')
+parser.add_argument('--version', default='1.1.7', help='Release version; must match source declarations (default: 1.1.7)')
 args = parser.parse_args()
 LIBRARIES = args.libraries.resolve()
 main, OUTPUT, STAGE, PACKAGE = release_plan(ROOT, args.version)
@@ -84,6 +84,8 @@ for name, (source, manifest) in closure.items():
             continue
         for file in base.rglob('*'):
             relative = file.relative_to(source)
+            # H5P uses semantics.json for English; language/.en.json is a
+            # source-only translation reference, excluded with other dotfiles.
             if any(part.startswith('.') or part in ('node_modules', 'tests', 'src') for part in relative.parts):
                 continue
             if file.is_file() and file.suffix.lower() in allowed:
