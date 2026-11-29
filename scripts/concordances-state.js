@@ -40,6 +40,9 @@
       : [VERSION, categoriesEnabled, distractors, records];
     const tabular = activity.sets.some((set) => utilities.normalizeConcordance(utilities.decodeEditorText(set.context)).format === 'lancsbox');
     canonical.push(['automatic-gaps', tabular ? 3 : 1]);
+    if (!typed && categoriesEnabled && activity.restrictAnswerPoolToCategory === true) {
+      canonical.push(['restrict-answer-pool-to-category', 1]);
+    }
     // Preserve the established one-point typed domain byte-for-byte.
     if (typed && penalty === 0.5) canonical.push(['typed-penalty', 0.5]);
     if (typed && policy === 'warn') canonical.push(['spelling-policy', policy]);
@@ -186,6 +189,9 @@
       const eligible = candidate.setOrder.filter((id) => category[0] === 'all' ||
         content.sets.get(id) === (category[0] === 'uncategorized' ? '' : category[1]));
       if (!eligible.length) return invalid('category');
+      const answerLabels = candidate.answerOrder.map((id) => content.answers.get(id));
+      const available = new Set(sessionModel.availableAnswerIndices(activity, answerLabels,
+        {type: category[0], key: category[1]}, 'dropdown').map((index) => candidate.answerOrder[index]));
       if (typeof candidate.locked !== 'boolean' || typeof candidate.results !== 'boolean' ||
         !Number.isSafeInteger(candidate.position) || candidate.position < 0 || candidate.position >= eligible.length) {
         return invalid('position');
@@ -194,7 +200,7 @@
       const rows = new Map();
       for (const row of candidate.sets) {
         if (!array(row, 5) || !content.sets.has(row[0]) || rows.has(row[0]) ||
-          !(row[1] === null || typeof row[1] === 'string' && content.answers.has(row[1])) ||
+          !(row[1] === null || typeof row[1] === 'string' && available.has(row[1])) ||
           !Number.isSafeInteger(row[2]) || row[2] < 0 || typeof row[3] !== 'boolean' || typeof row[4] !== 'boolean') {
           return invalid('sets');
         }
@@ -202,7 +208,7 @@
         if (checked && (attempts === 0 || selection === null) ||
           solved && (!checked || attempts === 0 || selection !== id) ||
           !solved && checked && selection === id ||
-          content.answers.size === 1 && (attempts > 1 || attempts > 0 && !solved)) {
+          available.size === 1 && (attempts > 1 || attempts > 0 && !solved)) {
           return invalid('interaction');
         }
         rows.set(id, row);

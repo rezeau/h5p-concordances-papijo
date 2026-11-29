@@ -301,3 +301,13 @@ New ordinary and LancsBox snapshots use the existing strict validator and restor
 without shuffling, replayed Checks or duplicate completed xAPI reporting. No score,
 category identity, Set ordering or answer ordering rule changes. See the
 [focused verification report](release-1.0.0.md).
+
+The optional category-specific dropdown pool retains schema 1 and the full global
+`answerOrder`. A `restrict-answer-pool-to-category` fingerprint marker is appended
+only for dropdown attempts with categories enabled and the option strictly true,
+including All categories. Missing/false settings, disabled categories and typed
+schemas 2/4/5 retain their existing fingerprints. Validation uses the shared
+availability helper to reject unavailable selections and to check single-choice
+interactions against the available pool size. Learner envelopes use the same
+effective-mode fingerprint at selection and attempt stages. Incompatible states
+follow the existing clean-start path without partial repair.

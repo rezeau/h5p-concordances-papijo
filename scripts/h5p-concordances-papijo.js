@@ -120,6 +120,7 @@ H5P.ConcordancesPapiJo = (function (Question, $, utilities, sessionModel, stateM
         enableCategories: activity.enableCategories === true,
         // Bridge the editor location; keep legacy activity values and state domains.
         setOrder: ['shuffle', 'author'].includes(behaviour.setOrder) ? behaviour.setOrder : activity.setOrder,
+        restrictAnswerPoolToCategory: behaviour.restrictAnswerPoolToCategory === true,
         // Contexts and Set records are deliberately left untouched.
         sets: Array.isArray(activity.sets) ? activity.sets.slice() : []
       },
@@ -428,6 +429,12 @@ H5P.ConcordancesPapiJo = (function (Question, $, utilities, sessionModel, stateM
     if (!this.selectionSession || !this.selectionElements) return;
     const session = this.selectionSession;
     const controls = this.selectionElements;
+    if (session.answerMode === 'dropdown' &&
+      (controls.answerPoolSession !== session || controls.answerPoolCategory !== session.categoryId)) {
+      renderer.populateAnswers(controls.answerControl, session.answers, this.params.l10n, session.availableAnswerIndices);
+      controls.answerPoolSession = session;
+      controls.answerPoolCategory = session.categoryId;
+    }
     if (controls.categorySelect) {
       controls.categorySelect.value = session.categoryId;
       controls.categorySelect.disabled = this.learnerChoice || session.categoryLocked;
@@ -615,7 +622,6 @@ H5P.ConcordancesPapiJo = (function (Question, $, utilities, sessionModel, stateM
     // Force a blank KWIC view even if the new shuffle starts with the same Set.
     this.displayedSetIndex = null;
     this.answerComposing = false;
-    if (fresh.answerMode === 'dropdown') renderer.populateAnswers(this.selectionElements.answerControl, fresh.answers, this.params.l10n);
     this.refreshSelection();
     return true;
   };

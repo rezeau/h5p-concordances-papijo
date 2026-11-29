@@ -66,6 +66,21 @@
     return choices;
   }
 
+  /** Original global pool positions, in the run's existing shuffled order.
+   * Category is a buildCategories descriptor; activity carries normalized options.
+   * Distractor membership includes identities already won by correct keywords.
+   */
+  function availableAnswerIndices(activity, answers, category, answerMode = 'dropdown') {
+    if (answerMode === 'typed') return [];
+    const indices = answers.map((label, index) => index);
+    if (activity.restrictAnswerPoolToCategory !== true || activity.enableCategories !== true || category.type === 'all') return indices;
+    const key = category.type === 'uncategorized' ? '' : category.key;
+    const sets = (Array.isArray(activity.sets) ? activity.sets : []).filter((set) =>
+      utilities.normalizeWord(categoryText(set && set.category)) === key);
+    const allowed = new Set(buildAnswerPool(sets, activity.distractors).map(utilities.normalizeWord));
+    return indices.filter((index) => allowed.has(utilities.normalizeWord(answers[index])));
+  }
+
   /**
    * In-memory interaction only. Call after whole-activity runtime validation.
    * Scores are derived from attempts/correctness; no score fields or persistence.
@@ -153,6 +168,8 @@
     if (hints && validatedHints) validatedHints.forEach(([id, history]) => {
       Object.assign(states[wordIndices.get(id)], {hintCount: history.length, hintHistory: history.map((row) => row.slice())});
     });
+    let available = new Set(availableAnswerIndices(source, answers,
+      categories.find((category) => category.id === categoryId), answerMode));
     const current = () => states[displayedSetIndex];
     const attainable = (state) => Math.max(0, 2 - penalty * (state.attempts - (state.correct ? 1 : 0)) - state.hintCount * 0.5);
     const units = (state) => state.correct ? attainable(state) : 0;
@@ -176,7 +193,7 @@
       return Boolean(state && !processing && !state.correct && (typed ? utilities.normalizeWord(state.typedText).length > 0 &&
           utilities.normalizeWord(state.typedText) !== state.submittedAnswerKey &&
           !(policy === 'warn' && state.warnedAnswers.includes(utilities.normalizeWord(state.typedText)))
-          : state.selectedAnswerIndex !== null && state.revision !== state.submittedRevision));
+          : state.selectedAnswerIndex !== null && available.has(state.selectedAnswerIndex) && state.revision !== state.submittedRevision));
     };
     const position = () => eligible.indexOf(displayedSetIndex);
     const canAdvance = () => Boolean(!processing && current()?.correct &&
@@ -201,6 +218,7 @@
         state.hintCount++;
         return true;
       },
+      get availableAnswerIndices() { return Array.from(available); },
       get categoryId() { return categoryId; },
       get categoryLocked() { return categoryLocked; },
       get allSolved() { return allSolved(); },
@@ -245,6 +263,13 @@
         categoryId = id;
         eligible = filtered;
         displayedSetIndex = nextSetIndex;
+        available = new Set(availableAnswerIndices(source, answers, option, answerMode));
+        if (!typed && current() && current().selectedAnswerIndex !== null &&
+          !available.has(current().selectedAnswerIndex)) {
+          current().selectedAnswerIndex = null;
+          current().revision++;
+          current().feedback = null;
+        }
         return true;
       },
       setTypedAnswer(value) {
@@ -259,7 +284,7 @@
         if (typed || !state || state.correct || processing) return;
         // The value is an opaque pool position, never a Set's correct-answer key.
         const index = typeof value === 'string' && /^(0|[1-9]\d*)$/.test(value) ? Number(value) : NaN;
-        const selected = Number.isSafeInteger(index) && index < answers.length ? index : null;
+        const selected = Number.isSafeInteger(index) && index < answers.length && available.has(index) ? index : null;
         if (state.selectedAnswerIndex === selected) return;
         state.selectedAnswerIndex = selected;
         state.revision++;
@@ -298,5 +323,5 @@
     });
   }
 
-  return Object.freeze({shuffle, buildCategories, buildAnswerPool, hintLimit, hintPrefix, nextHintPosition, createSelectionSession});
+  return Object.freeze({shuffle, buildCategories, buildAnswerPool, availableAnswerIndices, hintLimit, hintPrefix, nextHintPosition, createSelectionSession});
 });

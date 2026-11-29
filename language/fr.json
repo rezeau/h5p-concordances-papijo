@@ -18,7 +18,7 @@
         },
         {
           "label": "Distracteurs communs",
-          "description": "Saisissez un mot ou une expression par ligne. La liste commune des réponses comprend également les mots corrects de toutes les séries. Les distracteurs sont conservés mais restent inactifs en mode de réponse saisie."
+          "description": "Saisir un mot ou une expression par ligne. Les distracteurs communs restent disponibles dans toutes les catégories. Les mots-clés corrects proviennent de tous les ensembles, sauf si la liste de réponses est limitée à la catégorie sélectionnée. Les distracteurs restent enregistrés mais sont inactifs en mode de réponse saisie."
         },
         {
           "label": "Activer les catégories"
@@ -79,6 +79,10 @@
               "label": "Laisser l’apprenant choisir le mode de réponse"
             }
           ]
+        },
+        {
+          "label": "Limiter la liste de réponses à la catégorie sélectionnée",
+          "description": "Inclure uniquement les mots-clés appartenant à la catégorie sélectionnée, ainsi que les distracteurs communs. Si toutes les catégories sont sélectionnées, utiliser la liste complète des réponses."
         },
         {
           "label": "Activer les indices progressifs en mode de réponse saisie",

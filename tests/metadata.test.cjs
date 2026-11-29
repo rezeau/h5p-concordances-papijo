@@ -32,9 +32,9 @@ function walkFields(fields, inspect) {
   }
 }
 
-test('manifest identifies a runnable standalone activity at version 1.1.7 for Core API 1.28', () => {
+test('manifest identifies a runnable standalone activity at version 1.1.8 for Core API 1.28', () => {
   assert.equal(library.machineName, 'H5P.ConcordancesPapiJo');
-  assert.deepEqual([library.majorVersion, library.minorVersion, library.patchVersion], [1, 1, 7]);
+  assert.deepEqual([library.majorVersion, library.minorVersion, library.patchVersion], [1, 1, 8]);
   assert.deepEqual(library.coreApi, { majorVersion: 1, minorVersion: 28 });
   assert.equal(library.runnable, 1);
   assert.deepEqual(library.embedTypes, ['iframe']);
@@ -43,7 +43,7 @@ test('manifest identifies a runnable standalone activity at version 1.1.7 for Co
     assert.ok(library[key].length > 0);
   }
   assert.match(library.description, /saved-state restoration and xAPI completion/i);
-  assert.equal(packageJson.version, '1.1.7');
+  assert.equal(packageJson.version, '1.1.8');
 });
 
 test('runtime depends only on official Question 1.5 and guards optional themed Start creation', () => {
@@ -194,7 +194,7 @@ test('answer mode and Retry are visible while Show solution stays hidden', () =>
   const behaviour = field(semantics, 'behaviour');
   assert.equal(behaviour.type, 'group');
   assert.equal(behaviour.widget, undefined);
-  assert.deepEqual(behaviour.fields.map((entry) => entry.name), ['setOrder', 'answerMode', 'enableProgressiveHints', 'typedPenalty', 'spellingErrorBehaviour', 'freeSpellingWarnings', 'enableRetry', 'enableSolutionsButton']);
+  assert.deepEqual(behaviour.fields.map((entry) => entry.name), ['setOrder', 'answerMode', 'restrictAnswerPoolToCategory', 'enableProgressiveHints', 'typedPenalty', 'spellingErrorBehaviour', 'freeSpellingWarnings', 'enableRetry', 'enableSolutionsButton']);
   const mode = field(behaviour.fields, 'answerMode');
   assert.equal(mode.type, 'select');
   assert.equal(mode.default, 'dropdown');
@@ -321,4 +321,14 @@ test('progressive hint author setting defaults disabled and remains typed-only w
   assert.equal(setting.description,'Allow learners to request progressive letter hints after making incorrect attempts. Each hint reduces the available score by 0.5 points.');
   assert.deepEqual(setting.showWhen,{rules:[{field:'answerMode',equals:['typed','learner']}],nullWhenHidden:false});
   assert.equal(field(field(semantics,'behaviour').fields,'enableSolutionsButton').widget,'none');
+});
+
+test('category answer pool editor metadata', () => {
+  const fields = field(semantics, 'behaviour').fields;
+  const entry = field(fields, 'restrictAnswerPoolToCategory');
+  assert.equal(fields[fields.indexOf(entry) - 1].name, 'answerMode');
+  assert.equal(entry.type, 'boolean'); assert.equal(entry.default, false);
+  assert.equal(entry.widget, 'showWhen');
+  assert.deepEqual(entry.showWhen, {rules: [{field: '../activity/enableCategories', equals: true},
+    {field: 'answerMode', equals: ['dropdown', 'learner']}], type: 'and', nullWhenHidden: false});
 });

@@ -53,7 +53,7 @@
         "type": "text",
         "widget": "textarea",
         "label": "Global distractors",
-        "description": "Enter one word or expression per line. The global answer pool also includes the correct words from every Set. Distractors remain stored but are inactive in typed-answer mode.",
+        "description": "Enter one word or expression per line. Global distractors remain available in every category. Correct keywords come from every Set unless the answer pool is restricted to the selected category. Distractors remain stored but are inactive in typed-answer mode.",
         "optional": true
       },
       {
@@ -161,6 +161,31 @@
             "label": "Allow the learner to select the answer mode"
           }
         ]
+      },
+      {
+        "name": "restrictAnswerPoolToCategory",
+        "type": "boolean",
+        "label": "Restrict answer pool to selected category",
+        "description": "Only include keywords belonging to the selected category, together with global distractors. When all categories are selected, use the complete answer pool.",
+        "default": false,
+        "widget": "showWhen",
+        "showWhen": {
+          "rules": [
+            {
+              "field": "../activity/enableCategories",
+              "equals": true
+            },
+            {
+              "field": "answerMode",
+              "equals": [
+                "dropdown",
+                "learner"
+              ]
+            }
+          ],
+          "type": "and",
+          "nullWhenHidden": false
+        }
       },
       {
         "name": "enableProgressiveHints",

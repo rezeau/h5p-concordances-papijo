@@ -1424,3 +1424,62 @@ test('Question visibility double preserves priority and cancellation of queued s
   assert.equal(entry.isVisible, true); assert.ok(entry.element.parentNode === instance.buttonBar);
   instance.destroy();
 });
+
+test('restricted fixed dropdown synchronizes same-Set options, restores quietly, retries and resets', async () => {
+  let draws=0;
+  const {Constructor,document}=createHarness(()=>{draws++;return 0.999999;});
+  const params={activity:{enableCategories:true,sets:[{word:'One',context:'ONE',category:'A'},
+    {word:'Two',context:'TWO',category:'B'}]},behaviour:{restrictAnswerPoolToCategory:true,setOrder:'author'}};
+  const instance=new Constructor(params);instance.attach();
+  const controls=instance.selectionElements, setView=instance.setView;
+  controls.answerControl.value='1';controls.answerControl.dispatchEvent({type:'change'});
+  controls.categorySelect.value='category-0';controls.categorySelect.dispatchEvent({type:'change'});
+  assert.equal(instance.setView,setView);assert.equal(controls.answerControl.value,'');
+  assert.equal(instance.selectionSession.canCheck(),false);
+  assert.equal(instance.buttons['check-answer'].element.disabled,true);
+  controls.answerControl.value='0';controls.answerControl.dispatchEvent({type:'change'});
+  controls.categorySelect.value='all';controls.categorySelect.dispatchEvent({type:'change'});
+  controls.categorySelect.value='category-0';controls.categorySelect.dispatchEvent({type:'change'});
+  assert.equal(controls.answerControl.value,'0');
+  assert.equal(instance.buttons['check-answer'].element.disabled,false);
+  assert.deepEqual(controls.answerControl.children.map(o=>o.value),['','0']);
+  const saved=instance.getCurrentState(), before=draws;
+  const outside=document.createElement('button');outside.focus();
+  const restored=new Constructor(params,1,{previousState:saved});restored.attach();
+  assert.equal(draws,before);assert.equal(document.activeElement,outside);
+  assert.deepEqual(restored.selectionElements.answerControl.children.map(o=>o.value),['','0']);
+  restored.attach();assert.equal(draws,before);
+  submitWord(restored,'One');assert.equal(restored.getAnswerGiven(),true);
+  assert.equal(completedStatements(restored).length,1);restored.viewResults();restored.retry();
+  assert.equal(restored.selectionSession.categoryId,'all');
+  assert.equal(restored.selectionElements.answerControl.children.length,3);
+  restored.resetTask();assert.equal(restored.getScore(),0);
+  const invalid=JSON.parse(JSON.stringify(saved));invalid.sets.find(r=>r[0]==='one')[1]='two';
+  const fresh=new Constructor(params,1,{previousState:invalid});fresh.attach();
+  assert.equal(fresh.selectionSession.categoryId,'all');assert.equal(fresh.selectionSession.selectedAnswerIndex,null);
+  await flushQuestionLifecycle();
+});
+
+test('restricted learner modes retain category policy through restoration, Retry and parent reset', () => {
+  const {Constructor}=createHarness();
+  for (const mode of ['dropdown','typed']) {
+    const params={activity:{enableCategories:true,sets:[{word:'One',context:'ONE',category:'A'},
+      {word:'Two',context:'TWO',category:'B'}]},behaviour:{answerMode:'learner',restrictAnswerPoolToCategory:true}};
+    const instance=new Constructor(params);instance.attach();chooseMode(instance,mode,'category-0');
+    const selection=instance.getCurrentState();
+    const resumedChoice=new Constructor(params,1,{previousState:selection});resumedChoice.attach();
+    assert.equal(resumedChoice.selectionSession,null);assert.equal(resumedChoice.choice.categoryId,'category-0');
+    assert.equal(resumedChoice.choice.mode,mode);instance.startActivity();
+    if(mode==='dropdown') {
+      assert.deepEqual(instance.selectionElements.answerControl.children.map(o=>o.value),['','0']);submitWord(instance,'One');
+    } else {typeAnswer(instance,'One');instance.checkAnswer();}
+    assert.equal(instance.getAnswerGiven(),true);
+    const saved=instance.getCurrentState();
+    const restored=new Constructor(params,1,{previousState:saved});restored.attach();
+    assert.equal(completedStatements(restored).length,0);assert.equal(restored.selectionSession.categoryId,'category-0');
+    restored.viewResults();restored.retry();
+    assert.equal(restored.selectionSession,null);assert.equal(restored.choice.categoryId,'category-0');
+    restored.startActivity();restored.resetTask();
+    assert.equal(restored.selectionSession,null);assert.equal(restored.choice.categoryId,'category-0');
+  }
+});

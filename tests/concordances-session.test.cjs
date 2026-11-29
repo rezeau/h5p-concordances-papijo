@@ -484,3 +484,84 @@ test('warning allowances count distinct free submissions, preserve earlier attem
     assert.equal(session.getScore(),Math.max(0,2-penalty*(1+(allowance==='unlimited'?0:6-allowance))));assert.equal(session.getMaxScore(),2);
   }
 });
+
+const restrictedActivity = () => ({enableCategories: true, restrictAnswerPoolToCategory: true, setOrder: 'author',
+  sets: [{word: 'One', category: ' A '}, {word: 'Two', category: 'B'},
+    {word: 'Caf\u00e9', category: 'a'}, {word: 'Four'}, {word: 'Five', category: 'B'}],
+  distractors: ' TWO \r\nExtra\n extra \rcafe\u0301\n'});
+
+test('restricted availability keeps category keywords and authored overlapping distractors at global indices', () => {
+  const activity = restrictedActivity();
+  const session = model.createSelectionSession(activity, keepOrder);
+  assert.deepEqual(session.answers, ['One', 'Two', 'Caf\u00e9', 'Four', 'Five', 'Extra']);
+  assert.ok(Object.isFrozen(session.answers));
+  const expected = {all: [0,1,2,3,4,5], 'category-0': [0,1,2,5], 'category-1': [1,2,4,5], uncategorized: [1,2,3,5]};
+  for (const [id, indices] of Object.entries(expected)) {
+    session.selectCategory(id);
+    assert.deepEqual(session.availableAnswerIndices, indices);
+    assert.deepEqual(model.availableAnswerIndices(activity, session.answers, session.categories.find(c=>c.id===id)), indices);
+  }
+  session.availableAnswerIndices.pop();
+  assert.deepEqual(session.availableAnswerIndices, expected.uncategorized);
+});
+
+test('restricted switching never reshuffles or renumbers the global pool', () => {
+  let draws=0;
+  const activity=restrictedActivity(), session=model.createSelectionSession(activity,()=>{draws++;return 0.25;});
+  const answers=session.answers, order=session.setOrder, initialDraws=draws;
+  for (const category of session.categories) {
+    session.selectCategory(category.id);
+    const indices=session.availableAnswerIndices;
+    assert.deepEqual(indices, indices.slice().sort((a,b)=>a-b));
+    assert.equal(session.answers,answers); assert.equal(session.setOrder,order);
+  }
+  assert.equal(draws,initialDraws);
+});
+
+test('restricted same-Set switching retains available input and clears unavailable input with a revision', () => {
+  const session=model.createSelectionSession(restrictedActivity(),keepOrder);
+  session.selectAnswer('4'); const before=session.getSetState();
+  session.selectCategory('category-0');
+  assert.equal(session.displayedSetIndex,0); assert.equal(session.selectedAnswerIndex,null);
+  assert.equal(session.getSetState().revision,before.revision+1);
+  assert.equal(session.getSetState().feedback,null); assert.equal(session.canCheck(),false);
+  session.selectAnswer('1'); const retained=session.getSetState();
+  session.selectCategory('all'); session.selectCategory('category-0');
+  assert.deepEqual(session.getSetState(),retained);
+  session.selectCategory('category-1');
+  assert.equal(session.selectedAnswerIndex,null); assert.equal(session.getSetState(0).selectedAnswerIndex,null);
+});
+
+test('restricted selection rejects unavailable positions and Check still locks categories', () => {
+  const session=model.createSelectionSession(restrictedActivity(),keepOrder);
+  session.selectCategory('category-0');
+  for (const value of ['3','4','6','-1','01']) {
+    session.selectAnswer(value); assert.equal(session.selectedAnswerIndex,null);
+    assert.equal(session.canCheck(),false); assert.equal(session.checkAnswer(),null);
+  }
+  session.selectAnswer('1'); assert.equal(session.canCheck(),true);
+  assert.equal(session.checkAnswer().correct,false);
+  assert.equal(session.selectCategory('all'),false);
+  assert.deepEqual(session.availableAnswerIndices,[0,1,2,5]);
+});
+
+test('restriction is inactive unless strictly enabled with categories and never affects typed input', () => {
+  for (const value of [undefined,false,'true',1]) {
+    const activity={...restrictedActivity(),restrictAnswerPoolToCategory:value};
+    const session=model.createSelectionSession(activity,keepOrder);
+    session.selectAnswer('4');session.selectCategory('category-0');
+    assert.deepEqual(session.availableAnswerIndices,[0,1,2,3,4,5]);
+    assert.equal(session.selectedAnswerIndex,4);assert.equal(session.canCheck(),true);
+  }
+  const activity={...restrictedActivity(),enableCategories:false};
+  const session=model.createSelectionSession(activity,keepOrder);
+  assert.deepEqual(session.availableAnswerIndices,[0,1,2,3,4,5]);
+  for (const enabled of [false,true]) {
+    const typed=model.createSelectionSession({...restrictedActivity(),restrictAnswerPoolToCategory:enabled},keepOrder,null,'typed');
+    typed.setTypedAnswer('Five');typed.selectCategory('category-0');
+    assert.deepEqual(typed.answers,[]);assert.deepEqual(typed.availableAnswerIndices,[]);
+    assert.equal(typed.getSetState().typedText,'Five');assert.equal(typed.canCheck(),true);
+    typed.selectAnswer('0');assert.equal(typed.getSetState().typedText,'Five');
+    typed.selectCategory('category-1');assert.equal(typed.getSetState(0).typedText,'');
+  }
+});

@@ -328,3 +328,43 @@ test('learner envelope validates selection, category identity, mode domains and 
   assert.equal(stateModel.restoreLearnerState(activity, {...authored, typedPenalty: '1'}, active), null);
   assert.equal(stateModel.restoreLearnerState({...activity, sets: [{word: 'Changed', context: 'CHANGED'}]}, authored, active), null);
 });
+
+test('restricted dropdown state preserves global orders, validates availability and single-choice interactions', () => {
+  const restricted={...activity,restrictAnswerPoolToCategory:true};
+  const session=model.createSelectionSession(restricted,keepOrder);session.selectCategory('category-0');
+  session.selectAnswer(String(session.answers.indexOf('Wrong')));session.checkAnswer();
+  const saved=stateModel.createState(restricted,session);
+  assert.equal(saved.version,1);assert.equal(saved.answerOrder.length,3);
+  assert.deepEqual(stateModel.createState(restricted,stateModel.restoreSession(restricted,saved)),saved);
+  const bad=clone(saved);bad.sets.find(r=>r[0]==='one')[1]='two';
+  assert.equal(stateModel.validateState(restricted,bad).valid,false);
+  assert.equal(stateModel.restoreSession(restricted,bad),null);
+  const single={...restricted,distractors:''}, one=model.createSelectionSession(single,keepOrder);
+  one.selectCategory('category-0');one.selectAnswer(String(one.answers.indexOf('One')));one.checkAnswer();
+  const complete=stateModel.createState(single,one);assert.equal(stateModel.validateState(single,complete).valid,true);
+  complete.sets.find(r=>r[0]==='one')[2]=2;
+  assert.equal(stateModel.validateState(single,complete).valid,false);
+});
+
+test('restriction fingerprint is dropdown-only and learner envelopes agree at both stages', () => {
+  const restricted={...activity,restrictAnswerPoolToCategory:true};
+  assert.notEqual(stateModel.fingerprint(restricted),stateModel.fingerprint(activity));
+  for (const flag of [undefined,false]) assert.equal(stateModel.fingerprint({...activity,restrictAnswerPoolToCategory:flag}),stateModel.fingerprint(activity));
+  assert.equal(stateModel.fingerprint({...restricted,enableCategories:false}),stateModel.fingerprint({...activity,enableCategories:false}));
+  for (const behaviour of [{answerMode:'typed'},{answerMode:'typed',spellingErrorBehaviour:'warn'},
+    {answerMode:'typed',enableProgressiveHints:true}]) {
+    assert.equal(stateModel.fingerprint(restricted,behaviour),stateModel.fingerprint(activity,behaviour));
+    const typed=model.createSelectionSession(activity,keepOrder,null,'typed',1,behaviour.spellingErrorBehaviour,2,behaviour.enableProgressiveHints);
+    const saved=stateModel.createState(activity,typed);
+    assert.ok(stateModel.restoreSession(restricted,saved,behaviour));
+    assert.deepEqual(stateModel.createState(restricted,stateModel.restoreSession(restricted,saved,behaviour)),saved);
+  }
+  const authored={answerMode:'learner'},choice={mode:'dropdown',categoryId:'category-0'};
+  const selection=stateModel.createLearnerState(restricted,authored,choice,null,false);
+  assert.ok(stateModel.restoreLearnerState(restricted,authored,selection));
+  const session=model.createSelectionSession(restricted,keepOrder);session.selectCategory(choice.categoryId);
+  const attempt=stateModel.createLearnerState(restricted,authored,choice,session,false);
+  assert.equal(selection.fingerprint,attempt.attemptState.fingerprint);
+  assert.ok(stateModel.restoreLearnerState(restricted,authored,attempt));
+  assert.equal(stateModel.restoreLearnerState(activity,authored,attempt),null);
+});

@@ -1,3 +1,15 @@
+# H5P.ConcordancesPapiJo 1.1.8 — provisional WordPress acceptance package
+
+- Optional category-specific dropdown answer pool; global distractors remain global.
+- All categories retains the complete pool. Typed answers remain unchanged.
+- Disabled by default; existing compatible saved attempts remain compatible when disabled.
+- Enabled restriction uses a distinct fingerprint; incompatible attempts start clean.
+- Includes English/French editor text and French localization; `.en.json` stays source-only.
+- Automated and manual CLI editor/learner acceptance passed. WordPress acceptance is pending.
+- Dependency versions remain unchanged. No deployment or Git publication performed.
+
+---
+
 # H5P.ConcordancesPapiJo 1.1.7 — prepared for WordPress acceptance
 
 - French localization of the content editor.

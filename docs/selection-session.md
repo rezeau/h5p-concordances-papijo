@@ -65,3 +65,10 @@ The saved permutation survives editor reordering until Retry.
 Missing or invalid state starts clean; the [state contract](saved-state.md)
 documents automatic-only compatibility. getAnswerGiven remains false; parent
 resetTask/showSolutions/getXAPIData contracts remain deferred.
+
+Category-specific dropdown choices use the original indices of the immutable global
+answer permutation (`session.availableAnswerIndices`). Category switches do not
+reshuffle answers. An unavailable provisional selection is cleared even when the
+same Set remains displayed; a still-available selection is retained. Global
+distractor membership includes entries duplicating another category's keyword.
+Learner-selected typed mode and existing Retry/category-retention policies are unchanged.

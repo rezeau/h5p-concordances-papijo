@@ -308,13 +308,14 @@
   }
 
   /** Replace pool options safely; values stay opaque and carry no correct-answer marker. */
-  function populateAnswers(answerSelect, answers, l10n) {
+  function populateAnswers(answerSelect, answers, l10n, indices = answers.map((label, index) => index)) {
     const document = answerSelect.ownerDocument;
     answerSelect.replaceChildren();
     const placeholder = element(document, 'option', '', l10n.selectAnswer);
     placeholder.value = '';
     answerSelect.appendChild(placeholder);
-    answers.forEach((label, index) => {
+    indices.forEach((index) => {
+      const label = answers[index];
       const option = element(document, 'option', '', utilities.decodeEditorText(label));
       option.value = String(index);
       answerSelect.appendChild(option);
@@ -398,7 +399,7 @@
     }
     answerSelect.id = options.domId + '-answer';
     answerSelect.setAttribute('aria-describedby', [categorySummary && categorySummary.id, progress.id].filter(Boolean).join(' '));
-    if (!typed) populateAnswers(answerSelect, session.answers, options.l10n);
+    if (!typed) populateAnswers(answerSelect, session.answers, options.l10n, session.availableAnswerIndices);
     const answerRow = element(document, 'div', 'h5p-concordances-papijo-answer-row');
     answerRow.appendChild(answerLabel);
     answerRow.appendChild(answerSelect);

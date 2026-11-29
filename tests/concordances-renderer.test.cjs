@@ -265,3 +265,9 @@ test('missing-letter underscores retain raw Unicode grapheme boundaries and neve
     assert.equal(view.announcement,'Check your spelling: '+answer+' A letter is missing.');
   }
 });
+
+test('restricted options retain original global values and placeholder', () => {
+  const document=createDocument(), select=document.createElement('select');
+  renderer.populateAnswers(select,['One','Two','Three'],{selectAnswer:'Choose'},[0,2]);
+  assert.deepEqual(select.children.map(o=>[o.value,o.textContent]),[['','Choose'],['0','One'],['2','Three']]);
+});
