@@ -565,3 +565,32 @@ test('restriction is inactive unless strictly enabled with categories and never 
     typed.selectCategory('category-1');assert.equal(typed.getSetState(0).typedText,'');
   }
 });
+
+test('indexed submissions preserve cursor, independent attempts, category lock and existing 2/1/0 scoring', () => {
+  const session = model.createSelectionSession({enableCategories: true, setOrder: 'author', distractors: 'Wrong',
+    sets: [{word: 'One'}, {word: 'Two'}, {word: 'Three'}]}, keepOrder);
+  const submit = (index, word) => session.submitSetAnswer(index, String(session.answers.indexOf(word)));
+  assert.equal(session.submitSetAnswer(2, ''), null);
+  assert.equal(session.submitSetAnswer(99, '0'), null);
+  assert.equal(session.categoryLocked, false);
+  assert.equal(submit(2, 'Wrong').correct, false);
+  assert.equal(submit(2, 'Wrong'), null);
+  assert.equal(session.categoryLocked, true);
+  assert.equal(session.selectCategory('all'), false);
+  submit(2, 'One'); submit(2, 'Three');
+  assert.equal(session.getScore(), 0);
+  submit(1, 'Wrong'); submit(1, 'Two');
+  assert.equal(session.getScore(), 1);
+  submit(0, 'One');
+  assert.equal(session.getScore(), 3);
+  assert.equal(session.getMaxScore(), 6);
+  assert.deepEqual([0, 1, 2].map(index => session.getSetState(index).attempts), [1, 2, 3]);
+  assert.equal(session.allSolved, true);
+  assert.equal(session.displayedSetIndex, 0);
+  assert.equal(submit(2, 'Wrong'), null);
+  const filtered = model.createSelectionSession({enableCategories: true, sets: [
+    {word: 'One', category: 'A'}, {word: 'Two', category: 'B'}]}, keepOrder);
+  filtered.selectCategory('category-0');
+  assert.equal(filtered.submitSetAnswer(1, '1'), null);
+  assert.equal(filtered.categoryLocked, false);
+});

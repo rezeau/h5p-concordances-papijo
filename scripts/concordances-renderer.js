@@ -352,6 +352,65 @@
     return {element: container, modeSelect, categorySelect, startButton};
   }
 
+  /** Aggregate layout shares Set rendering and prepared category answer pools. */
+  function renderAggregateControls(document, session, options) {
+    const container = element(document, 'div', 'h5p-concordances-papijo-aggregate');
+    let categorySelect = null;
+    if (options.activity.enableCategories) {
+      const label = element(document, 'label', 'h5p-concordances-papijo-control-label', options.l10n.selectCategory);
+      categorySelect = element(document, 'select', 'h5p-concordances-papijo-select');
+      categorySelect.id = options.domId + '-aggregate-category';
+      label.setAttribute('for', categorySelect.id);
+      categorySelect.setAttribute('aria-controls', options.domId + '-aggregate-sets');
+      session.categories.forEach(category => {
+        const option = element(document, 'option', '', categoryLabel(category, options.l10n));
+        option.value = category.id;
+        categorySelect.appendChild(option);
+      });
+      categorySelect.value = session.categoryId;
+      container.appendChild(label);
+      container.appendChild(categorySelect);
+    }
+    const host = element(document, 'div');
+    host.id = options.domId + '-aggregate-sets';
+    container.appendChild(host);
+    const sets = new Map();
+    session.eligibleSetIndices.forEach((index, position) => {
+      const label = options.l10n.setLabel.replace(/@set\b/g, String(position + 1));
+      const setView = renderSet(document, options.activity.sets[index], {
+        headingId: options.domId + '-set-' + (index + 1), label,
+        a11y: options.a11y, decodeEditorText: true
+      });
+      // Retain the accessible section name without an extra visible heading.
+      setView.heading.className += ' h5p-concordances-papijo-sr-only';
+      const answerControl = element(document, 'select', 'h5p-concordances-papijo-select');
+      answerControl.id = options.domId + '-set-' + (index + 1) + '-answer';
+      answerControl.setAttribute('aria-label', label + ': ' + options.l10n.answerLabel);
+      populateAnswers(answerControl, session.answers, options.l10n, session.availableAnswerIndices);
+      const answerContainer = element(document, 'div', 'h5p-concordances-papijo-aggregate-answer');
+      answerContainer.appendChild(answerControl);
+      setView.element.appendChild(answerContainer);
+      const feedback = element(document, 'p', 'h5p-concordances-papijo-aggregate-feedback');
+      feedback.id = answerControl.id + '-feedback';
+      feedback.hidden = true;
+      answerControl.setAttribute('aria-describedby', feedback.id);
+      const indicator = element(document, 'span', '', '\u2717 ');
+      indicator.setAttribute('aria-hidden', 'true');
+      const feedbackText = element(document, 'span');
+      feedback.appendChild(indicator);
+      feedback.appendChild(feedbackText);
+      const announcement = element(document, 'div', 'h5p-concordances-papijo-sr-only');
+      announcement.setAttribute('role', 'status');
+      announcement.setAttribute('aria-live', 'polite');
+      announcement.setAttribute('aria-atomic', 'true');
+      setView.element.appendChild(feedback);
+      setView.element.appendChild(announcement);
+      host.appendChild(setView.element);
+      sets.set(index, {setView, answerContainer, answerControl, feedback, feedbackText, announcement});
+    });
+    return {element: container, categorySelect, sets};
+  }
+
   /** Native selection controls are reused throughout one attempt. */
   function renderSelectionControls(document, session, options) {
     const container = element(document, 'div', 'h5p-concordances-papijo-selection');
@@ -435,8 +494,8 @@
     container.appendChild(sequenceEnd);
     const resultsHost = element(document, 'div', 'h5p-concordances-papijo-results-host');
     container.appendChild(resultsHost);
-    return {element: container, exercise, hintStatus, hintReveal, categorySelect, categorySummary, progress, setHost, answerSelect, answerControl: answerSelect, feedback, announcement, sequenceEnd, resultsHost};
+    return {element: container, exercise, answerContainer: answerRow, hintStatus, hintReveal, categorySelect, categorySummary, progress, setHost, answerSelect, answerControl: answerSelect, feedback, announcement, sequenceEnd, resultsHost};
   }
 
-  return Object.freeze({renderSpellingWarning, renderSet, observeKwic, revealSet, renderDiagnostics, categoryLabel, renderResults, populateAnswers, renderSelectionControls, renderModeChoice});
+  return Object.freeze({renderSpellingWarning, renderSet, observeKwic, revealSet, renderDiagnostics, categoryLabel, renderResults, populateAnswers, renderAggregateControls, renderSelectionControls, renderModeChoice});
 });

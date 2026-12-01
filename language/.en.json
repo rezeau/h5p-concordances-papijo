@@ -81,6 +81,10 @@
           ]
         },
         {
+          "label": "Display all sets on one page",
+          "description": "Display all concordance sets simultaneously. Answers are checked automatically when the learner selects a word or expression."
+        },
+        {
           "label": "Restrict answer pool to selected category",
           "description": "Only include keywords belonging to the selected category, together with global distractors. When all categories are selected, use the complete answer pool."
         },
@@ -191,7 +195,7 @@
         },
         {
           "label": "Answer prompt",
-          "default": "Select a word or expression"
+          "default": "Select keyword"
         },
         {
           "label": "Check",

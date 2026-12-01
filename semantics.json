@@ -163,6 +163,23 @@
         ]
       },
       {
+        "name": "displayAllSets",
+        "type": "boolean",
+        "label": "Display all sets on one page",
+        "description": "Display all concordance sets simultaneously. Answers are checked automatically when the learner selects a word or expression.",
+        "default": false,
+        "widget": "showWhen",
+        "showWhen": {
+          "rules": [
+            {
+              "field": "answerMode",
+              "equals": "dropdown"
+            }
+          ],
+          "nullWhenHidden": false
+        }
+      },
+      {
         "name": "restrictAnswerPoolToCategory",
         "type": "boolean",
         "label": "Restrict answer pool to selected category",
@@ -396,7 +413,7 @@
         "name": "selectAnswer",
         "type": "text",
         "label": "Answer prompt",
-        "default": "Select a word or expression"
+        "default": "Select keyword"
       },
       {
         "name": "check",

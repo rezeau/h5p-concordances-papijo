@@ -27,7 +27,7 @@ H5P.ConcordancesPapiJo = (function (Question, $, utilities, sessionModel, stateM
     selectedCategory: 'Category: @category',
     progress: 'Set @current of @total',
     answerLabel: 'Concordance word',
-    selectAnswer: 'Select a word or expression',
+    selectAnswer: 'Select keyword',
     check: 'Check',
     next: 'Next',
     viewResults: 'View results',
@@ -105,6 +105,8 @@ H5P.ConcordancesPapiJo = (function (Question, $, utilities, sessionModel, stateM
     const behaviour = isRecord(source.behaviour) ? source.behaviour : {};
 
     this.learnerChoice = behaviour.answerMode === 'learner';
+    this.aggregateMode = behaviour.answerMode === 'dropdown' && behaviour.displayAllSets === true;
+    this.aggregateViews = new Map();
     this.authoredBehaviour = {...behaviour};
     this.choice = {mode: 'dropdown', categoryId: 'all'};
     this.viewListeners = [];
@@ -118,6 +120,7 @@ H5P.ConcordancesPapiJo = (function (Question, $, utilities, sessionModel, stateM
         title: typeof activity.title === 'string' ? activity.title : '',
         introduction: typeof activity.introduction === 'string' ? activity.introduction : '',
         enableCategories: activity.enableCategories === true,
+        displayAllSets: this.aggregateMode,
         // Bridge the editor location; keep legacy activity values and state domains.
         setOrder: ['shuffle', 'author'].includes(behaviour.setOrder) ? behaviour.setOrder : activity.setOrder,
         restrictAnswerPoolToCategory: behaviour.restrictAnswerPoolToCategory === true,
@@ -145,7 +148,10 @@ H5P.ConcordancesPapiJo = (function (Question, $, utilities, sessionModel, stateM
     this.selectionSession = null;
     this.completionEmitted = false;
     this.resultsPageVisible = false;
-    this.on('resize', () => this.kwicLayout?.update());
+    this.on('resize', () => {
+      this.kwicLayout?.update();
+      this.aggregateViews.forEach(view => view.layout.update());
+    });
     this.on('domChanged', (event) => {
       // Question emits this after attaching sections. Do not echo resize events.
       if (event.data && event.data.library === 'H5P.ConcordancesPapiJo') {
@@ -317,6 +323,10 @@ H5P.ConcordancesPapiJo = (function (Question, $, utilities, sessionModel, stateM
   };
 
   ConcordancesPapiJo.prototype.disposeView = function () {
+    this.aggregateViews.forEach(view => view.layout.disconnect());
+    this.aggregateViews.clear();
+    this.aggregateCategorySelect = null;
+    this.aggregateScore = null;
     this.kwicLayout?.disconnect();
     this.kwicLayout = null;
     this.viewListeners.forEach(([target, name, handler]) => target.removeEventListener(name, handler));
@@ -382,6 +392,7 @@ H5P.ConcordancesPapiJo = (function (Question, $, utilities, sessionModel, stateM
   };
 
   ConcordancesPapiJo.prototype.mountAttempt = function () {
+    if (this.aggregateMode) return this.mountAggregateAttempt();
     this.disposeView();
     const document = this.attemptHost.ownerDocument;
     this.instruction.text(this.params.behaviour.answerMode === 'typed'
@@ -422,6 +433,99 @@ H5P.ConcordancesPapiJo = (function (Question, $, utilities, sessionModel, stateM
       this.refreshSelection();
     });
     this.refreshSelection();
+  };
+
+  /** Aggregate views share indexed checking without sequential navigation. */
+  ConcordancesPapiJo.prototype.mountAggregateAttempt = function () {
+    this.disposeView();
+    const session = this.selectionSession;
+    const document = this.attemptHost.ownerDocument;
+    const view = renderer.renderAggregateControls(document, session, {
+      domId: this.domId, l10n: this.params.l10n, a11y: this.params.a11y,
+      activity: this.params.activity
+    });
+    this.attemptHost.appendChild(view.element);
+    view.sets.forEach((entry, index) => {
+      entry.layout = renderer.observeKwic(entry.setView);
+      this.aggregateViews.set(index, entry);
+      this.listenView(entry.answerControl, 'change', () => this.submitAggregateAnswer(index));
+      const state = session.getSetState(index);
+      entry.answerControl.value = state.selectedAnswerIndex === null ? '' : String(state.selectedAnswerIndex);
+      entry.answerControl.disabled = state.correct;
+      entry.answerContainer.hidden = state.correct;
+      entry.feedback.hidden = state.feedback !== 'incorrect';
+      entry.feedbackText.textContent = state.feedback === 'incorrect' ? this.params.a11y.incorrectAnswer : '';
+      entry.answerControl.setAttribute('aria-invalid', String(state.feedback === 'incorrect'));
+      if (state.correct) { renderer.revealSet(entry.setView); entry.layout.update(); }
+    });
+    if (view.categorySelect) this.listenView(view.categorySelect, 'change', () => {
+      const category = view.categorySelect.value;
+      if (!session.selectCategory(category)) return;
+      this.mountAggregateAttempt();
+      this.aggregateCategorySelect.focus();
+      this.trigger('resize');
+    });
+    this.aggregateCategorySelect = view.categorySelect;
+    if (view.categorySelect) view.categorySelect.disabled = session.categoryLocked;
+    this.showAggregateScore();
+    this.updateCheckButton();
+  };
+
+  /** Plain localized final score follows the retained concordances, without a results table. */
+  ConcordancesPapiJo.prototype.showAggregateScore = function () {
+    if (!this.selectionSession.allSolved || this.aggregateScore) return;
+    const score = this.attemptHost.ownerDocument.createElement('p');
+    score.className = 'h5p-concordances-papijo-total';
+    score.textContent = this.params.l10n.totalScore.replace(/@(score|max)\b/g,
+      (placeholder, key) => String(key === 'score' ? this.getScore() : this.getMaxScore()));
+    this.attemptHost.appendChild(score);
+    this.aggregateScore = score;
+  };
+
+  ConcordancesPapiJo.prototype.submitAggregateAnswer = function (index) {
+    const entry = this.aggregateViews.get(index);
+    if (!this.aggregateMode || !entry || this.checkProcessing || this.checkFailed) return;
+    this.checkProcessing = true;
+    try {
+      const result = this.selectionSession.submitSetAnswer(index, entry.answerControl.value);
+      const state = this.selectionSession.getSetState(index);
+      entry.answerControl.value = state.selectedAnswerIndex === null ? '' : String(state.selectedAnswerIndex);
+      if (!result) return;
+      if (this.aggregateCategorySelect) this.aggregateCategorySelect.disabled = this.selectionSession.categoryLocked;
+      entry.feedback.hidden = result.correct;
+      entry.feedbackText.textContent = result.correct ? '' : this.params.a11y.incorrectAnswer;
+      entry.answerControl.setAttribute('aria-invalid', String(!result.correct));
+      if (result.correct) {
+        renderer.revealSet(entry.setView);
+        entry.answerControl.disabled = true;
+        entry.answerContainer.hidden = true;
+        entry.layout.update();
+      }
+      (result.correct ? entry.setView.scroll : entry.answerControl).focus();
+      entry.announcement.textContent = entry.setView.heading.textContent + ': ' + (result.correct
+        ? this.params.a11y.correctAnswer.replace(/@word\b/g,
+          () => utilities.decodeEditorText(this.params.activity.sets[index].word))
+        : this.params.a11y.incorrectAnswer);
+    }
+    catch (error) {
+      this.checkFailed = true;
+      this.aggregateViews.forEach(view => { view.answerControl.disabled = true; });
+      entry.feedback.hidden = false;
+      entry.feedbackText.textContent = this.params.l10n.runtimeError;
+      entry.announcement.textContent = this.params.l10n.runtimeError;
+      entry.setView.scroll.focus();
+    }
+    finally {
+      this.checkProcessing = false;
+      this.trigger('resize');
+    }
+    if (!this.checkFailed && this.selectionSession.allSolved) {
+      this.showAggregateScore();
+      entry.announcement.textContent += ' ' + this.aggregateScore.textContent;
+      this._reportCompletion();
+      this.updateCheckButton();
+      this.trigger('resize');
+    }
   };
 
   /** Refresh descriptions/input state without reshuffling or rebuilding controls. */
@@ -471,6 +575,7 @@ H5P.ConcordancesPapiJo = (function (Question, $, utilities, sessionModel, stateM
     // Avoid resetting the caret during routine input updates.
     if (controls.answerControl.value !== value) controls.answerControl.value = value;
     controls.answerControl.disabled = Boolean(state?.correct || this.checkFailed);
+    controls.answerContainer.hidden = session.answerMode === 'dropdown' && Boolean(state?.correct);
     controls.feedback.textContent = this.checkFailed ? this.params.l10n.runtimeError
       : this.spellingWarningsExhausted() ? this.params.l10n.spellingWarningsExhausted
       : state?.feedback ? this.params.l10n[state.feedback] : '';
@@ -574,7 +679,7 @@ H5P.ConcordancesPapiJo = (function (Question, $, utilities, sessionModel, stateM
   ConcordancesPapiJo.prototype.updateButtonVisibility = function () {
     if (!this.attemptHost || this.destroyed) return;
     const session = this.selectionSession;
-    const exercise = Boolean(session && !this.resultsPageVisible);
+    const exercise = Boolean(session && !this.resultsPageVisible && !this.aggregateMode);
     const visible = (id, show) => show ? this.showButton(id) : this.hideButton(id);
     visible('check-answer', exercise);
     visible('next-set', exercise && session.currentPosition < session.eligibleSetIndices.length - 1);
@@ -594,7 +699,7 @@ H5P.ConcordancesPapiJo = (function (Question, $, utilities, sessionModel, stateM
   };
 
   ConcordancesPapiJo.prototype.canRetry = function () {
-    return Boolean(this.params.behaviour.enableRetry && this.selectionSession?.allSolved && this.resultsPageVisible && this.resultsView &&
+    return Boolean(this.params.behaviour.enableRetry && this.selectionSession?.allSolved && (this.aggregateMode ? this.aggregateScore : this.resultsPageVisible && this.resultsView) &&
       !this.checkFailed && !this.checkProcessing && !this.navigationProcessing && !this.retryProcessing);
   };
 
@@ -607,6 +712,14 @@ H5P.ConcordancesPapiJo = (function (Question, $, utilities, sessionModel, stateM
       this.resultsPageVisible = false;
       this.resultsView = null;
       this.showChoice();
+      return true;
+    }
+    if (this.aggregateMode && this.selectionSession) {
+      this.completionEmitted = false;
+      this.checkFailed = this.checkProcessing = this.navigationProcessing = false;
+      this.resultsPageVisible = false;
+      this.selectionSession = this.createAttemptSession();
+      this.mountAggregateAttempt();
       return true;
     }
     if (!this.selectionSession || !this.selectionElements) return false;
@@ -642,7 +755,8 @@ H5P.ConcordancesPapiJo = (function (Question, $, utilities, sessionModel, stateM
     try {
       if (this._resetAttempt()) {
         const controls = this.selectionElements;
-        (this.learnerChoice ? this.setupElements.modeSelect : controls.categorySelect || controls.answerControl).focus();
+        (this.aggregateMode ? this.aggregateCategorySelect || this.aggregateViews.values().next().value.answerControl
+          : this.learnerChoice ? this.setupElements.modeSelect : controls.categorySelect || controls.answerControl).focus();
         this.trigger('resize');
       }
     }
@@ -684,7 +798,7 @@ H5P.ConcordancesPapiJo = (function (Question, $, utilities, sessionModel, stateM
 
   /** One guarded submission; only the live transition into completion reports completion. */
   ConcordancesPapiJo.prototype.checkAnswer = function () {
-    if (this.checkFailed || this.checkProcessing || this.retryProcessing || !this.selectionSession?.canCheck()) return;
+    if (this.aggregateMode || this.checkFailed || this.checkProcessing || this.retryProcessing || !this.selectionSession?.canCheck()) return;
     this.checkProcessing = true;
     this.updateCheckButton();
     try {

@@ -32,9 +32,9 @@ function walkFields(fields, inspect) {
   }
 }
 
-test('manifest identifies a runnable standalone activity at version 1.1.8 for Core API 1.28', () => {
+test('manifest identifies a runnable standalone activity at version 1.2.0 for Core API 1.28', () => {
   assert.equal(library.machineName, 'H5P.ConcordancesPapiJo');
-  assert.deepEqual([library.majorVersion, library.minorVersion, library.patchVersion], [1, 1, 8]);
+  assert.deepEqual([library.majorVersion, library.minorVersion, library.patchVersion], [1, 2, 0]);
   assert.deepEqual(library.coreApi, { majorVersion: 1, minorVersion: 28 });
   assert.equal(library.runnable, 1);
   assert.deepEqual(library.embedTypes, ['iframe']);
@@ -43,7 +43,7 @@ test('manifest identifies a runnable standalone activity at version 1.1.8 for Co
     assert.ok(library[key].length > 0);
   }
   assert.match(library.description, /saved-state restoration and xAPI completion/i);
-  assert.equal(packageJson.version, '1.1.8');
+  assert.equal(packageJson.version, '1.2.0');
 });
 
 test('runtime depends only on official Question 1.5 and guards optional themed Start creation', () => {
@@ -194,7 +194,7 @@ test('answer mode and Retry are visible while Show solution stays hidden', () =>
   const behaviour = field(semantics, 'behaviour');
   assert.equal(behaviour.type, 'group');
   assert.equal(behaviour.widget, undefined);
-  assert.deepEqual(behaviour.fields.map((entry) => entry.name), ['setOrder', 'answerMode', 'restrictAnswerPoolToCategory', 'enableProgressiveHints', 'typedPenalty', 'spellingErrorBehaviour', 'freeSpellingWarnings', 'enableRetry', 'enableSolutionsButton']);
+  assert.deepEqual(behaviour.fields.map((entry) => entry.name), ['setOrder', 'answerMode', 'displayAllSets', 'restrictAnswerPoolToCategory', 'enableProgressiveHints', 'typedPenalty', 'spellingErrorBehaviour', 'freeSpellingWarnings', 'enableRetry', 'enableSolutionsButton']);
   const mode = field(behaviour.fields, 'answerMode');
   assert.equal(mode.type, 'select');
   assert.equal(mode.default, 'dropdown');
@@ -277,7 +277,7 @@ test('project scripts require no installed packages, build step, packaging or de
 test('source tree excludes junctions, installed packages and archives outside release output', () => {
   function visit(directory) {
     for (const name of fs.readdirSync(directory)) {
-      if (name === '.git' || (directory === path.join(root, 'release') && name === '1.0.0')) continue;
+      if (name === '.git' || (directory === root && name === '.cache') || (directory === path.join(root, 'release') && name === '1.0.0')) continue;
       const file = path.join(directory, name);
       assert.equal(fs.lstatSync(file).isSymbolicLink(), false, `Unexpected link: ${file}`);
       assert.ok(name !== 'node_modules', `Unexpected directory: ${name}`);
@@ -326,9 +326,20 @@ test('progressive hint author setting defaults disabled and remains typed-only w
 test('category answer pool editor metadata', () => {
   const fields = field(semantics, 'behaviour').fields;
   const entry = field(fields, 'restrictAnswerPoolToCategory');
-  assert.equal(fields[fields.indexOf(entry) - 1].name, 'answerMode');
+  assert.ok(fields.indexOf(entry) > fields.findIndex(item => item.name === 'answerMode'));
   assert.equal(entry.type, 'boolean'); assert.equal(entry.default, false);
   assert.equal(entry.widget, 'showWhen');
   assert.deepEqual(entry.showWhen, {rules: [{field: '../activity/enableCategories', equals: true},
     {field: 'answerMode', equals: ['dropdown', 'learner']}], type: 'and', nullWhenHidden: false});
+});
+
+test('aggregate authoring is opt-in and restricted to fixed dropdown mode', () => {
+  const setting = field(field(semantics, 'behaviour').fields, 'displayAllSets');
+  assert.equal(setting.type, 'boolean');
+  assert.equal(setting.default, false);
+  assert.equal(setting.label, 'Display all sets on one page');
+  assert.equal(setting.widget, 'showWhen');
+  assert.deepEqual(setting.showWhen, {rules: [{field: 'answerMode', equals: 'dropdown'}], nullWhenHidden: false});
+  const index = field(semantics, 'behaviour').fields.indexOf(setting);
+  assert.equal(readJson('language/fr.json').semantics[2].fields[index].label, 'Afficher toutes les s\u00e9ries sur une seule page');
 });

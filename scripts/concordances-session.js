@@ -188,16 +188,60 @@
       return state.attempts >= 2 || exhausted ? 'available' : 'locked';
     };
     const allSolved = () => eligible.length > 0 && eligible.every((index) => states[index].correct);
-    const canCheck = () => {
-      const state = current();
+    const canCheckSet = (setIndex) => {
+      const state = eligible.includes(setIndex) ? states[setIndex] : null;
       return Boolean(state && !processing && !state.correct && (typed ? utilities.normalizeWord(state.typedText).length > 0 &&
           utilities.normalizeWord(state.typedText) !== state.submittedAnswerKey &&
           !(policy === 'warn' && state.warnedAnswers.includes(utilities.normalizeWord(state.typedText)))
           : state.selectedAnswerIndex !== null && available.has(state.selectedAnswerIndex) && state.revision !== state.submittedRevision));
     };
+    const canCheck = () => canCheckSet(displayedSetIndex);
     const position = () => eligible.indexOf(displayedSetIndex);
     const canAdvance = () => Boolean(!processing && current()?.correct &&
       position() >= 0 && position() < eligible.length - 1);
+
+    function selectSetAnswer(setIndex, value) {
+      const state = eligible.includes(setIndex) ? states[setIndex] : null;
+      if (typed || !state || state.correct || processing) return;
+      // The value is an opaque pool position, never a Set's correct-answer key.
+      const index = typeof value === 'string' && /^(0|[1-9]\d*)$/.test(value) ? Number(value) : NaN;
+      const selected = Number.isSafeInteger(index) && index < answers.length && available.has(index) ? index : null;
+      if (state.selectedAnswerIndex === selected) return;
+      state.selectedAnswerIndex = selected;
+      state.revision++;
+      state.feedback = null;
+    }
+    function checkSetAnswer(setIndex) {
+      if (!canCheckSet(setIndex)) return null;
+      processing = true;
+      try {
+        const state = states[setIndex];
+        const answer = typed ? state.typedText : answers[state.selectedAnswerIndex];
+        const answerKey = utilities.normalizeWord(answer);
+        const correctKey = correctKeys[setIndex];
+        if (!answerKey || !correctKey) throw new Error('Invalid checking state.');
+        const exact = utilities.wordsMatch(answer, correctKey);
+        const minor = typed && policy !== 'mistake' && !exact && utilities.isMinorSpellingError(answer, correctKey);
+        const correct = exact;
+        categoryLocked = true;
+        if (minor && policy === 'warn' && (allowance === 'unlimited' || state.warningCount < allowance)) {
+          state.warningCount++;
+          state.warnedAnswers.push(answerKey);
+          state.submittedRevision = state.revision;
+          state.submittedAnswerKey = answerKey;
+          state.feedback = 'spellingWarning';
+          return Object.freeze({correct: false, warning: true, attempts: state.attempts});
+        }
+        state.attempts++;
+        state.submittedRevision = state.revision;
+        if (typed) state.submittedAnswerKey = answerKey;
+        state.correct = correct;
+        state.feedback = correct ? 'correct' : 'incorrect';
+        return Object.freeze({correct, attempts: state.attempts});
+      }
+      finally { processing = false; }
+    }
+
 
     return Object.freeze({
       answers, categories, setOrder, answerMode: typed ? 'typed' : 'dropdown', typedPenalty: penalty, spellingPolicy: policy, warningAllowance: allowance, progressiveHints: hints,
@@ -279,46 +323,14 @@
         state.typedText = value;
         if (changed) { state.revision++; state.feedback = null; }
       },
-      selectAnswer(value) {
-        const state = current();
-        if (typed || !state || state.correct || processing) return;
-        // The value is an opaque pool position, never a Set's correct-answer key.
-        const index = typeof value === 'string' && /^(0|[1-9]\d*)$/.test(value) ? Number(value) : NaN;
-        const selected = Number.isSafeInteger(index) && index < answers.length && available.has(index) ? index : null;
-        if (state.selectedAnswerIndex === selected) return;
-        state.selectedAnswerIndex = selected;
-        state.revision++;
-        state.feedback = null;
-      },
-      checkAnswer() {
-        if (!canCheck()) return null;
-        processing = true;
-        try {
-          const state = current();
-          const answer = typed ? state.typedText : answers[state.selectedAnswerIndex];
-          const answerKey = utilities.normalizeWord(answer);
-          const correctKey = correctKeys[displayedSetIndex];
-          if (!answerKey || !correctKey) throw new Error('Invalid checking state.');
-          const exact = utilities.wordsMatch(answer, correctKey);
-          const minor = typed && policy !== 'mistake' && !exact && utilities.isMinorSpellingError(answer, correctKey);
-          const correct = exact;
-          categoryLocked = true;
-          if (minor && policy === 'warn' && (allowance === 'unlimited' || state.warningCount < allowance)) {
-            state.warningCount++;
-            state.warnedAnswers.push(answerKey);
-            state.submittedRevision = state.revision;
-            state.submittedAnswerKey = answerKey;
-            state.feedback = 'spellingWarning';
-            return Object.freeze({correct: false, warning: true, attempts: state.attempts});
-          }
-          state.attempts++;
-          state.submittedRevision = state.revision;
-          if (typed) state.submittedAnswerKey = answerKey;
-          state.correct = correct;
-          state.feedback = correct ? 'correct' : 'incorrect';
-          return Object.freeze({correct, attempts: state.attempts});
-        }
-        finally { processing = false; }
+      selectAnswer(value) { return selectSetAnswer(displayedSetIndex, value); },
+      checkAnswer() { return checkSetAnswer(displayedSetIndex); },
+      submitSetAnswer(setIndex, value) {
+        if (typed || !eligible.includes(setIndex) || typeof value !== 'string' ||
+          !/^(0|[1-9]\d*)$/.test(value) || !available.has(Number(value)) ||
+          states[setIndex].selectedAnswerIndex === Number(value)) return null;
+        selectSetAnswer(setIndex, value);
+        return checkSetAnswer(setIndex);
       }
     });
   }

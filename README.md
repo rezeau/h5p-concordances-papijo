@@ -2,11 +2,20 @@
 
 A standalone H5P concordance activity. Authors paste lines containing a target
 Word; learners identify the automatically hidden word using a dropdown or typed input.
-Source declarations are **1.1.8**, requiring **H5P Core API 1.28**.
-Version 1.1.8 is prepared for manual WordPress acceptance.
+Source declarations are **1.2.0**, requiring **H5P Core API 1.28**.
+Version 1.2.0 passed final CLI and WordPress acceptance.
+See the [1.2.0 release record](docs/release-1.2.0.md).
 See the [release notes](RELEASE-NOTES.md).
 
-Version 1.1.8 adds an optional category-specific dropdown answer pool, retaining
+Version 1.2.0 adds optional **Display all sets on one page** in fixed dropdown mode.
+Each Set has an immediately checked dropdown and can be solved independently.
+Theme-aware 3px separators divide Sets. Existing scoring, categories and answer
+pools are retained. Completed concordances stay visible above the final score and
+Retry; partial and completed attempts restore quietly. Sequential mode remains
+the default. Switching presentation starts a fresh attempt. See
+[release notes](RELEASE-NOTES.md).
+
+Version 1.1.8 added an optional category-specific dropdown answer pool, retaining
 global distractors and unchanged typed-answer behavior. With the option disabled,
 existing saved attempts remain compatible. Enabling it starts fresh when a saved
 attempt is incompatible. CLI editor and learner acceptance passed.
@@ -59,7 +68,7 @@ not invalidate typed attempts. Completed restoration does not replay xAPI comple
 Phases 2B and 2C have passed user-reported local Firefox acceptance, including
 Set order placement in Behavioural settings. The exact 1.1.0 package has also
 passed independent WordPress installation and Firefox acceptance. This does not
-establish fractional My Results support. Source declarations are now 1.1.8;
+establish fractional My Results support. Source declarations are now 1.2.0;
 the published 1.1.0, 1.1.1 and 1.1.2 packages remain unchanged. See the
 [restoration checkpoint report](docs/typed-state-checkpoint.md).
 

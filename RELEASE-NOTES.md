@@ -1,3 +1,21 @@
+# H5P.ConcordancesPapiJo 1.2.0
+
+- Optional **Display all sets on one page** for fixed dropdown mode; sequential presentation remains the default.
+- Immediate checking with independent Set completion in any order and prominent theme-aware separators.
+- Preserves existing partial scoring, categories, category-specific answer pools and Set ordering.
+- Shorter default answer prompts: English "Select keyword" and French "Choisir le mot-clé"; existing customized/stored prompts are preserved.
+- Compact dropdown selectors size themselves according to their answer choices.
+- Theme-aware dropdown borders and focus highlights follow AdvancedBlanksPapiJo conventions.
+- Aggregate mode hides each dropdown immediately after a correct selection.
+- Sequential dropdown mode hides the dropdown after a correct Check.
+- Completed concordance contexts remain visible with highlighted correct keywords, including bold correct-answer styling.
+- Completed concordances remain visible above the final score and whole-activity Retry.
+- Restores partial and completed aggregate attempts using schema 1 with a distinct compatibility fingerprint.
+- English/French authoring and learner text; Theme, Density, KWIC alignment and scrolling preserved.
+- All development phases and final CLI and WordPress acceptance tests passed; publication approved.
+
+---
+
 # H5P.ConcordancesPapiJo 1.1.8 — provisional WordPress acceptance package
 
 - Optional category-specific dropdown answer pool; global distractors remain global.

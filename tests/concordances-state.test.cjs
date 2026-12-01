@@ -368,3 +368,34 @@ test('restriction fingerprint is dropdown-only and learner envelopes agree at bo
   assert.ok(stateModel.restoreLearnerState(restricted,authored,attempt));
   assert.equal(stateModel.restoreLearnerState(activity,authored,attempt),null);
 });
+
+test('aggregate schema 1 supports arbitrary progress with isolated fingerprints and strict validation', () => {
+  const sequential = {enableCategories: true, setOrder: 'author', sets: [
+    {word: 'One', context: 'One example.', category: 'A'},
+    {word: 'Two', context: 'Two examples.', category: 'A'},
+    {word: 'Three', context: 'Three examples.', category: 'B'}]};
+  const activity = {...sequential, displayAllSets: true};
+  assert.equal(stateModel.fingerprint(sequential), stateModel.fingerprint({...sequential, displayAllSets: false}));
+  assert.notEqual(stateModel.fingerprint(activity), stateModel.fingerprint(sequential));
+  const session = model.createSelectionSession(activity, keepOrder);
+  session.selectCategory('category-0');
+  session.submitSetAnswer(1, String(session.answers.indexOf('Three')));
+  let saved = stateModel.createState(activity, session, false);
+  assert.equal(saved.version, 1); assert.equal(saved.position, 0);
+  assert.equal(stateModel.validateState(activity, saved).valid, true);
+  assert.equal(stateModel.restoreSession(activity, saved).getSetState(1).feedback, 'incorrect');
+  assert.equal(stateModel.restoreSession(sequential, saved), null);
+  const seqSaved = stateModel.createState(sequential, model.createSelectionSession(sequential, keepOrder));
+  assert.equal(stateModel.restoreSession(activity, seqSaved), null);
+  for (const change of [s => s.position = 1, s => s.sets[2][1] = 'one', s => s.results = true,
+    s => s.locked = false, s => s.sets[1][2] = -1]) {
+    const bad = clone(saved); change(bad); assert.equal(stateModel.validateState(activity, bad).valid, false);
+  }
+  session.submitSetAnswer(1, String(session.answers.indexOf('Two')));
+  session.submitSetAnswer(0, String(session.answers.indexOf('One')));
+  saved = stateModel.createState(activity, session, false);
+  const restored = stateModel.restoreSession(activity, saved);
+  assert.equal(restored.allSolved, true); assert.equal(restored.getScore(), 3);
+  assert.deepEqual(restored.setOrder, session.setOrder); assert.deepEqual(restored.answers, session.answers);
+  assert.equal(stateModel.validateState(activity, {...saved, fingerprint: 'invalid'}).valid, false);
+});

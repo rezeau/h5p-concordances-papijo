@@ -81,6 +81,10 @@
           ]
         },
         {
+          "label": "Afficher toutes les séries sur une seule page",
+          "description": "Afficher toutes les séries de concordances simultanément. Les réponses sont vérifiées automatiquement lorsque l’apprenant sélectionne un mot ou une expression."
+        },
+        {
           "label": "Limiter la liste de réponses à la catégorie sélectionnée",
           "description": "Inclure uniquement les mots-clés appartenant à la catégorie sélectionnée, ainsi que les distracteurs communs. Si toutes les catégories sont sélectionnées, utiliser la liste complète des réponses."
         },
@@ -191,7 +195,7 @@
         },
         {
           "label": "Invitation à répondre",
-          "default": "Sélectionnez un mot ou une expression"
+          "default": "Choisir le mot-clé"
         },
         {
           "label": "Vérifier",

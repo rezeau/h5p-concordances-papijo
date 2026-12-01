@@ -489,6 +489,7 @@ test('Set order runtime restoration and Retry follow the selected policy', async
     assert.equal(restored.canRetry(), true);
     draw = 0.999999;
     restored.retry();
+    for (const entry of restored.aggregateViews.values()) assert.equal(entry.answerContainer.hidden, false);
     assert.deepEqual(Array.from(restored.selectionSession.setOrder), [0, 1, 2]);
     assert.deepEqual(Array.from(restored.selectionSession.eligibleSetIndices), [0, 1, 2]);
     assert.equal(restored.selectionSession.categoryId, 'all');
@@ -740,7 +741,8 @@ test('typed completed restoration is quiet at 2/1/0 scores and Retry permits one
     assert.equal(completedStatements(live)[0].result.success,true);
     const restored=new Constructor(params,1,{previousState:JSON.parse(JSON.stringify(live.getCurrentState()))});restored.attach();restored.attach();restored.refreshSelection();restored.checkAnswer();
     assert.equal(restored.getScore(),2-wrongs);restored.viewResults();assert.ok(restored.resultsView);assert.equal(completedStatements(restored).length,0);
-    restored.retry();typeAnswer(restored,'one');restored.checkAnswer();restored.refreshSelection();
+    restored.retry();
+    for (const entry of restored.aggregateViews.values()) assert.equal(entry.answerContainer.hidden, false);typeAnswer(restored,'one');restored.checkAnswer();restored.refreshSelection();
     assert.equal(completedStatements(restored).length,1);assert.equal(restored.getScore(),2);
   }
 });
@@ -1482,4 +1484,183 @@ test('restricted learner modes retain category policy through restoration, Retry
     restored.startActivity();restored.resetTask();
     assert.equal(restored.selectionSession,null);assert.equal(restored.choice.categoryId,'category-0');
   }
+});
+
+test('aggregate layout preserves ordering, pools, category rebuilding and observer cleanup', async () => {
+  const {Constructor, document} = createHarness(), observers = [];
+  document.defaultView = {ResizeObserver: class {
+    constructor() { observers.push(this); }
+    observe() {}
+    disconnect() { this.disconnected = true; }
+  }};
+  const instance = new Constructor({behaviour: {answerMode: 'dropdown', displayAllSets: true,
+    setOrder: 'author', restrictAnswerPoolToCategory: true}, activity: {title: 'Title', introduction: 'Intro',
+    enableCategories: true, distractors: 'Wrong', sets: [
+      {word: 'One', context: 'One example.', category: 'A'},
+      {word: 'Two', context: 'Two examples.', category: 'B'}]}});
+  instance.attach(); await Promise.resolve();
+  assert.deepEqual(Array.from(instance.aggregateViews.keys()), [0, 1]);
+  const entries = Array.from(instance.aggregateViews.values());
+  assert.notEqual(entries[0].answerControl.id, entries[1].answerControl.id);
+  for (const entry of entries) {
+    assert.equal(entry.setView.element.children[3], entry.answerContainer);
+    assert.equal(entry.setView.element.querySelector('label'), null);
+    assert.match(entry.answerControl.getAttribute('aria-label'), /Set \d+: Concordance word/);
+  }
+  for (const id of ['check-answer', 'next-set', 'view-results']) assert.equal(instance.buttons[id].isVisible, false);
+
+  assert.equal(instance.getCurrentState().version, 1);
+  instance.aggregateCategorySelect.value = instance.selectionSession.categories.find(c => c.label === 'B').id;
+  instance.aggregateCategorySelect.dispatchEvent({type: 'change'});
+  assert.deepEqual(Array.from(instance.aggregateViews.keys()), [1]);
+  assert.ok(observers.slice(0, 2).every(observer => observer.disconnected));
+  const control = instance.aggregateViews.get(1).answerControl;
+  assert.deepEqual(control.children.slice(1).map(option => option.textContent).sort(), ['Two', 'Wrong']);
+  instance.resetTask();
+  assert.deepEqual(Array.from(instance.aggregateViews.keys()), [0, 1]);
+  instance.destroy(); assert.ok(observers.every(observer => observer.disconnected));
+});
+
+test('aggregate setting cannot activate for typed, learner-choice or missing fixed mode', () => {
+  for (const answerMode of ['typed', 'learner', undefined]) {
+    const {Constructor} = createHarness();
+    const instance = new Constructor({behaviour: {answerMode, displayAllSets: true},
+      activity: {sets: [{word: 'One', context: 'One example.'}]}});
+    instance.attach();
+    if (answerMode === 'learner') instance.startActivity();
+    assert.equal(instance.aggregateMode, false);
+    assert.ok(instance.selectionElements);
+    assert.equal(instance.aggregateViews.size, 0);
+  }
+});
+
+test('aggregate immediate submissions reveal only solved Sets and retain feedback and arbitrary-order scoring', () => {
+  const {Constructor, document} = createHarness();
+  const instance = new Constructor({behaviour: {answerMode: 'dropdown', displayAllSets: true, setOrder: 'author'},
+    activity: {enableCategories: true, distractors: 'Wrong', sets: [
+      {word: 'One', context: 'One example.'}, {word: 'Two', context: 'Two examples.'}]}});
+  instance.attach();
+  const first = instance.aggregateViews.get(0), second = instance.aggregateViews.get(1);
+  const choose = (entry, word) => {
+    entry.answerControl.value = word === '' ? '' : String(instance.selectionSession.answers.indexOf(word));
+    entry.answerControl.dispatchEvent({type: 'change'});
+  };
+  choose(second, 'Wrong');
+  assert.equal(second.feedback.hidden, false);
+  assert.equal(second.feedbackText.textContent, instance.params.a11y.incorrectAnswer);
+  assert.equal(second.setView.revealed, undefined);
+  assert.equal(second.answerControl.disabled, false);
+  assert.equal(second.answerContainer.hidden, false);
+  assert.equal(document.activeElement, second.answerControl);
+  assert.equal(instance.aggregateCategorySelect.disabled, true);
+  choose(second, 'Wrong'); choose(second, '');
+  assert.equal(instance.selectionSession.getSetState(1).attempts, 1);
+  assert.equal(second.answerControl.value, String(instance.selectionSession.answers.indexOf('Wrong')));
+  choose(second, 'Two');
+  assert.equal(second.setView.revealed, true);
+  assert.equal(second.answerControl.disabled, true);
+  assert.equal(second.answerContainer.hidden, true);
+  assert.equal(second.feedback.hidden, true);
+  assert.equal(document.activeElement, second.setView.scroll);
+  assert.equal(instance.getScore(), 1);
+  assert.equal(first.setView.revealed, undefined);
+  choose(first, 'One');
+  assert.equal(instance.getScore(), 3);
+  assert.equal(instance.selectionSession.allSolved, true);
+  assert.equal(instance.selectionSession.displayedSetIndex, 0);
+  assert.equal(instance.resultsPageVisible, false);
+  assert.equal(completedStatements(instance).length, 1);
+  assert.equal(instance.aggregateViews.size, 2);
+  assert.equal(first.setView.element.hidden, undefined);
+});
+
+test('aggregate completion restores quietly, reports once and supports Retry and parent reset', async () => {
+  const {Constructor} = createHarness();
+  const params = {behaviour: {answerMode: 'dropdown', displayAllSets: true, setOrder: 'author'},
+    activity: {enableCategories: true, distractors: 'Wrong', sets: [
+      {word: 'One', context: 'One example.'}, {word: 'Two', context: 'Two examples.'}]}};
+  const submit = (instance, index, word) => {
+    const entry = instance.aggregateViews.get(index);
+    entry.answerControl.value = String(instance.selectionSession.answers.indexOf(word));
+    entry.answerControl.dispatchEvent({type: 'change'});
+  };
+  for (const errors of [0, 1, 2]) {
+    const instance = new Constructor(params); instance.attach();
+    for (const index of [1, 0]) {
+      for (let n = 0; n < errors; n++) submit(instance, index, n ? (index ? 'One' : 'Two') : 'Wrong');
+      submit(instance, index, index ? 'Two' : 'One');
+    }
+    await Promise.resolve();
+    assert.equal(instance.getScore(), 4 - 2 * errors);
+    assert.equal(instance.getAnswerGiven(), true);
+    assert.equal(instance.aggregateScore.textContent, 'Final score: ' + instance.getScore() + '/4');
+    assert.equal(instance.canRetry(), true);
+    instance.attach(); assert.equal(completedStatements(instance).length, 1);
+    const restored = new Constructor(params, 1, {previousState: instance.getCurrentState()}); restored.attach();
+    assert.equal(restored.getScore(), instance.getScore());
+    assert.equal(restored.canRetry(), true);
+    assert.equal(completedStatements(restored).length, 0);
+    for (const entry of restored.aggregateViews.values()) {
+      assert.equal(entry.setView.revealed, true); assert.equal(entry.answerControl.disabled, true);
+      assert.equal(entry.answerContainer.hidden, true);
+      assert.equal(entry.announcement.textContent, '');
+    }
+    restored.retry();
+    for (const entry of restored.aggregateViews.values()) assert.equal(entry.answerContainer.hidden, false);
+    assert.equal(restored.getScore(), 0); assert.equal(restored.aggregateScore, null);
+    assert.equal(restored.selectionSession.categoryLocked, false);
+    submit(restored, 1, 'Wrong');
+    const partial = new Constructor(params, 1, {previousState: restored.getCurrentState()}); partial.attach();
+    assert.equal(partial.aggregateViews.get(1).feedback.hidden, false);
+    assert.equal(partial.selectionSession.getSetState(1).attempts, 1);
+    partial.resetTask();
+    for (const entry of partial.aggregateViews.values()) assert.equal(entry.answerContainer.hidden, false);
+    assert.equal(partial.selectionSession.getSetState(1).attempts, 0);
+    assert.equal(partial.aggregateViews.get(1).feedback.hidden, true);
+    for (const index of [1, 0]) submit(restored, index, index ? 'Two' : 'One');
+    assert.equal(completedStatements(restored).length, 1);
+    restored.resetTask(); assert.equal(restored.getAnswerGiven(), false);
+  }
+  const disabled = new Constructor({...params, behaviour: {...params.behaviour, enableRetry: false}});
+  disabled.attach(); submit(disabled, 1, 'Two'); submit(disabled, 0, 'One');
+  assert.equal(disabled.canRetry(), false); disabled.resetTask(); assert.equal(disabled.getAnswerGiven(), false);
+});
+
+test('sequential dropdown container hides only solved answers through Next, restoration, Retry and reset', async () => {
+  // The text DOM does not implement CSS: hidden=true alone misses author flex
+  // overriding the user-agent [hidden] rule in Firefox. Guard that cascade too.
+  const css = fs.readFileSync(path.join(root, 'styles/h5p-concordances-papijo.css'), 'utf8');
+  assert.match(css, /\.h5p-concordances-papijo-answer-row\[hidden\]\s*\{\s*display:\s*none\s*;/);
+
+  const {Constructor} = createHarness();
+  for (const answerMode of ['dropdown', 'learner']) {
+    const params = {behaviour: {answerMode, setOrder: 'author'}, activity: {distractors: 'Wrong', sets: [
+      {word: 'One', context: 'One example.'}, {word: 'Two', context: 'Two examples.'}]}};
+    const instance = new Constructor(params); instance.attach();
+    if (answerMode === 'learner') instance.startActivity();
+    const controls = instance.selectionElements;
+    assert.equal(controls.answerContainer.hidden, false);
+    controls.answerControl.value = String(instance.selectionSession.answers.indexOf('One'));
+    controls.answerControl.dispatchEvent({type: 'change'});
+    assert.equal(controls.answerContainer.hidden, false);
+    submitWord(instance, 'Wrong'); assert.equal(controls.answerContainer.hidden, false);
+    submitWord(instance, 'One');
+    assert.equal(controls.answerContainer.hidden, true);
+    assert.equal(controls.answerControl.disabled, true);
+    const restored = new Constructor(params, 1, {previousState: instance.getCurrentState()}); restored.attach();
+    assert.equal(restored.selectionElements.answerContainer.hidden, true);
+    instance.nextSet(); await Promise.resolve();
+    assert.equal(controls.answerContainer.hidden, false);
+    assert.equal(controls.answerControl.disabled, false);
+    submitWord(instance, 'Two'); assert.equal(controls.answerContainer.hidden, true);
+    instance.viewResults(); instance.retry();
+    if (answerMode === 'learner') instance.startActivity();
+    assert.equal(instance.selectionElements.answerContainer.hidden, false);
+    submitWord(instance, 'One'); instance.resetTask();
+    if (answerMode === 'learner') instance.startActivity();
+    assert.equal(instance.selectionElements.answerContainer.hidden, false);
+  }
+  const typed = new Constructor({behaviour: {answerMode: 'typed'}, activity: {sets: [{word: 'One', context: 'One'}]}});
+  typed.attach(); typed.selectionSession.setTypedAnswer('One'); typed.checkAnswer();
+  assert.equal(typed.selectionElements.answerContainer.hidden, false);
 });

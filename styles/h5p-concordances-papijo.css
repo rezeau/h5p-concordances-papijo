@@ -101,7 +101,6 @@ strong.h5p-concordances-papijo-revealed-word {
   box-sizing: border-box;
   min-width: 0;
   max-width: 100%;
-  width: 100%;
   padding: var(--h5p-theme-spacing-xs, 0.5rem);
   font: inherit;
   font-size: var(--h5p-theme-font-size-m, 1rem);
@@ -111,8 +110,21 @@ strong.h5p-concordances-papijo-revealed-word {
   border-radius: var(--h5p-theme-border-radius-medium, 0.5rem);
 }
 
-.h5p-concordances-papijo-input:focus,
-.h5p-concordances-papijo-select:focus {
+/* Native selects use their longest option; typed inputs retain their width. */
+.h5p-concordances-papijo-input { width: 100%; }
+.h5p-concordances-papijo-select {
+  width: auto;
+  flex: 0 1 auto;
+  border: 2px solid var(--h5p-theme-alternative-darker, #555);
+}
+.h5p-concordances-papijo-select:focus-visible {
+  border-color: var(--h5p-theme-contrast-cta-white, #006fbf);
+  box-shadow: 0 0 0.5em 0 var(--h5p-theme-contrast-cta-white, #006fbf);
+  outline: 1px ridge var(--h5p-theme-contrast-cta-white, #006fbf);
+  outline-offset: 2px;
+}
+
+.h5p-concordances-papijo-input:focus {
   outline: 3px solid var(--h5p-theme-focus, #006fbf);
   outline-offset: 2px;
 }
@@ -190,8 +202,33 @@ strong.h5p-concordances-papijo-revealed-word {
   margin-top: 0.5rem;
 }
 .h5p-concordances-papijo-answer-row .h5p-concordances-papijo-control-label { margin: 0; }
-.h5p-concordances-papijo-answer-row .h5p-concordances-papijo-select,
 .h5p-concordances-papijo-answer-row .h5p-concordances-papijo-input {
   flex: 1 1 12rem;
   width: auto;
+}
+
+/* Compact aggregate layout; spacing follows the host Theme and Density. */
+.h5p-concordances-papijo-aggregate .h5p-concordances-papijo-control-label {
+  margin-top: var(--h5p-theme-spacing-xs, 0.5rem);
+}
+.h5p-concordances-papijo-aggregate .h5p-concordances-papijo-set {
+  margin-top: var(--h5p-theme-spacing-s, 0.75rem);
+}
+
+.h5p-concordances-papijo-aggregate .h5p-concordances-papijo-set + .h5p-concordances-papijo-set {
+  border-top: 3px solid var(--h5p-theme-text-primary);
+  margin-top: var(--h5p-theme-spacing-m, 1rem);
+  padding-top: var(--h5p-theme-spacing-m, 1rem);
+}
+.h5p-concordances-papijo-aggregate .h5p-concordances-papijo-aggregate-answer > select {
+  margin-top: var(--h5p-theme-spacing-xs, 0.5rem);
+}
+.h5p-concordances-papijo-aggregate-feedback {
+  margin: var(--h5p-theme-spacing-xs, 0.5rem) 0 0;
+  color: var(--h5p-theme-feedback-incorrect-main);
+}
+
+/* Author display:flex overrides the browser's default [hidden] rule. */
+.h5p-concordances-papijo-answer-row[hidden] {
+  display: none;
 }

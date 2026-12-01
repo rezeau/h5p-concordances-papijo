@@ -36,9 +36,11 @@
     records.sort((left, right) => compare(left[0], right[0]));
     const categoriesEnabled = activity.enableCategories === true;
     const distractors = !typed && typeof activity.distractors === 'string' ? activity.distractors : '';
+    const aggregate = !typed && activity.displayAllSets === true;
     const canonical = typed ? [TYPED_VERSION, 'typed', categoriesEnabled, records]
       : [VERSION, categoriesEnabled, distractors, records];
     const tabular = activity.sets.some((set) => utilities.normalizeConcordance(utilities.decodeEditorText(set.context)).format === 'lancsbox');
+    if (aggregate) canonical.push(['display-all-sets', 1]);
     canonical.push(['automatic-gaps', tabular ? 3 : 1]);
     if (!typed && categoriesEnabled && activity.restrictAnswerPoolToCategory === true) {
       canonical.push(['restrict-answer-pool-to-category', 1]);
@@ -92,7 +94,7 @@
         answerOrder: session.answers.map(utilities.normalizeWord),
         category: category.type === 'named' ? ['named', category.key] : [category.type],
         locked: session.categoryLocked,
-        position: session.currentPosition,
+        position: activity.displayAllSets === true ? 0 : session.currentPosition,
         // [Set identity, selected answer identity, attempts, solved, selection checked]
         sets: session.setOrder.map((index) => {
           const state = session.getSetState(index);
@@ -215,16 +217,18 @@
       }
       const hasChecks = candidate.sets.some((row) => row[2] > 0);
       if (candidate.locked !== hasChecks) return invalid('lock');
+      const aggregate = activity.displayAllSets === true;
+      if (aggregate && candidate.position !== 0) return invalid('position');
       const positions = new Map(eligible.map((id, index) => [id, index]));
       for (const [id, row] of rows) {
         const position = positions.get(id);
-        if (position === undefined || position > candidate.position) {
+        if (position === undefined || !aggregate && position > candidate.position) {
           if (!pristine(row)) return invalid('navigation');
         }
-        else if (position < candidate.position && !row[3]) return invalid('navigation');
+        else if (!aggregate && position < candidate.position && !row[3]) return invalid('navigation');
       }
       const allSolved = eligible.every((id) => rows.get(id)[3]);
-      if (candidate.results !== allSolved || allSolved && candidate.position !== eligible.length - 1) {
+      if (candidate.results !== allSolved || !aggregate && allSolved && candidate.position !== eligible.length - 1) {
         return invalid('results');
       }
       // Return new plain data, with no candidate references and no partial repair.
