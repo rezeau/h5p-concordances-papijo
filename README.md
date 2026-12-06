@@ -2,7 +2,10 @@
 
 A standalone H5P concordance activity. Authors paste lines containing a target
 Word; learners identify the automatically hidden word using a dropdown or typed input.
-Source declarations are **1.2.0**, requiring **H5P Core API 1.28**.
+Source declarations are **1.2.1**, requiring **H5P Core API 1.28**.
+Version 1.2.1 passed automated, CLI and WordPress acceptance.
+Learner-selected Select word supports optional aggregate presentation; Type word remains sequential.
+See the [1.2.1 release record](docs/release-1.2.1.md).
 Version 1.2.0 passed final CLI and WordPress acceptance.
 See the [1.2.0 release record](docs/release-1.2.0.md).
 See the [release notes](RELEASE-NOTES.md).

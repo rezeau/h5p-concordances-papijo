@@ -356,7 +356,13 @@
   function renderAggregateControls(document, session, options) {
     const container = element(document, 'div', 'h5p-concordances-papijo-aggregate');
     let categorySelect = null;
-    if (options.activity.enableCategories) {
+    if (options.activity.enableCategories && options.categoryFinalized) {
+      const category = session.categories.find(entry => entry.id === session.categoryId);
+      const summary = element(document, 'p', 'h5p-concordances-papijo-category-summary',
+        options.l10n.selectedCategory.replace(/@category\b/g, () => categoryLabel(category, options.l10n)));
+      container.appendChild(summary);
+    }
+    else if (options.activity.enableCategories) {
       const label = element(document, 'label', 'h5p-concordances-papijo-control-label', options.l10n.selectCategory);
       categorySelect = element(document, 'select', 'h5p-concordances-papijo-select');
       categorySelect.id = options.domId + '-aggregate-category';

@@ -82,7 +82,7 @@
         },
         {
           "label": "Afficher toutes les séries sur une seule page",
-          "description": "Afficher toutes les séries de concordances simultanément. Les réponses sont vérifiées automatiquement lorsque l’apprenant sélectionne un mot ou une expression."
+          "description": "Afficher simultanément tous les ensembles de concordances. Les réponses sont vérifiées automatiquement lorsque l'apprenant sélectionne un mot ou une expression. Lorsque l'apprenant choisit son mode de réponse, cette option s'applique uniquement au mode de sélection d'un mot."
         },
         {
           "label": "Limiter la liste de réponses à la catégorie sélectionnée",

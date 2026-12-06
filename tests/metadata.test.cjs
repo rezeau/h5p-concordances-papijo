@@ -32,9 +32,9 @@ function walkFields(fields, inspect) {
   }
 }
 
-test('manifest identifies a runnable standalone activity at version 1.2.0 for Core API 1.28', () => {
+test('manifest identifies a runnable standalone activity at version 1.2.1 for Core API 1.28', () => {
   assert.equal(library.machineName, 'H5P.ConcordancesPapiJo');
-  assert.deepEqual([library.majorVersion, library.minorVersion, library.patchVersion], [1, 2, 0]);
+  assert.deepEqual([library.majorVersion, library.minorVersion, library.patchVersion], [1, 2, 1]);
   assert.deepEqual(library.coreApi, { majorVersion: 1, minorVersion: 28 });
   assert.equal(library.runnable, 1);
   assert.deepEqual(library.embedTypes, ['iframe']);
@@ -43,7 +43,7 @@ test('manifest identifies a runnable standalone activity at version 1.2.0 for Co
     assert.ok(library[key].length > 0);
   }
   assert.match(library.description, /saved-state restoration and xAPI completion/i);
-  assert.equal(packageJson.version, '1.2.0');
+  assert.equal(packageJson.version, '1.2.1');
 });
 
 test('runtime depends only on official Question 1.5 and guards optional themed Start creation', () => {
@@ -333,13 +333,16 @@ test('category answer pool editor metadata', () => {
     {field: 'answerMode', equals: ['dropdown', 'learner']}], type: 'and', nullWhenHidden: false});
 });
 
-test('aggregate authoring is opt-in and restricted to fixed dropdown mode', () => {
+test('aggregate authoring is opt-in for dropdown and learner modes', () => {
   const setting = field(field(semantics, 'behaviour').fields, 'displayAllSets');
   assert.equal(setting.type, 'boolean');
   assert.equal(setting.default, false);
   assert.equal(setting.label, 'Display all sets on one page');
   assert.equal(setting.widget, 'showWhen');
-  assert.deepEqual(setting.showWhen, {rules: [{field: 'answerMode', equals: 'dropdown'}], nullWhenHidden: false});
+  assert.deepEqual(setting.showWhen, {rules: [{field: 'answerMode', equals: ['dropdown', 'learner']}], nullWhenHidden: false});
+  assert.match(setting.description, /this option applies only to Select word\.$/);
   const index = field(semantics, 'behaviour').fields.indexOf(setting);
+  assert.equal(readJson('language/.en.json').semantics[2].fields[index].description, setting.description);
+  assert.match(readJson('language/fr.json').semantics[2].fields[index].description, /uniquement au mode de sélection d'un mot\.$/);
   assert.equal(readJson('language/fr.json').semantics[2].fields[index].label, 'Afficher toutes les s\u00e9ries sur une seule page');
 });

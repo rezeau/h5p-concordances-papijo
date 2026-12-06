@@ -105,7 +105,8 @@ H5P.ConcordancesPapiJo = (function (Question, $, utilities, sessionModel, stateM
     const behaviour = isRecord(source.behaviour) ? source.behaviour : {};
 
     this.learnerChoice = behaviour.answerMode === 'learner';
-    this.aggregateMode = behaviour.answerMode === 'dropdown' && behaviour.displayAllSets === true;
+    this.aggregateEligible = ['dropdown', 'learner'].includes(behaviour.answerMode) && behaviour.displayAllSets === true;
+    this.aggregateMode = this.aggregateEligible && !this.learnerChoice;
     this.aggregateViews = new Map();
     this.authoredBehaviour = {...behaviour};
     this.choice = {mode: 'dropdown', categoryId: 'all'};
@@ -120,7 +121,8 @@ H5P.ConcordancesPapiJo = (function (Question, $, utilities, sessionModel, stateM
         title: typeof activity.title === 'string' ? activity.title : '',
         introduction: typeof activity.introduction === 'string' ? activity.introduction : '',
         enableCategories: activity.enableCategories === true,
-        displayAllSets: this.aggregateMode,
+        // State helpers resolve typed domains separately, including before Start.
+        displayAllSets: this.aggregateEligible,
         // Bridge the editor location; keep legacy activity values and state domains.
         setOrder: ['shuffle', 'author'].includes(behaviour.setOrder) ? behaviour.setOrder : activity.setOrder,
         restrictAnswerPoolToCategory: behaviour.restrictAnswerPoolToCategory === true,
@@ -342,6 +344,7 @@ H5P.ConcordancesPapiJo = (function (Question, $, utilities, sessionModel, stateM
     this.params.behaviour = {...this.params.behaviour,
       ...stateModel.effectiveBehaviour(this.authoredBehaviour, this.choice.mode),
       enableRetry: this.authoredBehaviour.enableRetry !== false};
+    this.aggregateMode = this.aggregateEligible && this.params.behaviour.answerMode === 'dropdown';
   };
 
   ConcordancesPapiJo.prototype.createAttemptSession = function () {
@@ -351,6 +354,7 @@ H5P.ConcordancesPapiJo = (function (Question, $, utilities, sessionModel, stateM
   };
 
   ConcordancesPapiJo.prototype.showChoice = function () {
+    this.aggregateMode = false;
     this.disposeView();
     this.instruction[0].hidden = true;
     const view = renderer.renderModeChoice(this.attemptHost.ownerDocument, {
@@ -385,7 +389,8 @@ H5P.ConcordancesPapiJo = (function (Question, $, utilities, sessionModel, stateM
       this.selectionSession = this.createAttemptSession();
       this.selectionSession.selectCategory(this.choice.categoryId);
       this.mountAttempt();
-      this.selectionElements.answerControl.focus();
+      (this.aggregateMode ? this.aggregateViews.values().next().value.answerControl
+        : this.selectionElements.answerControl).focus();
       this.trigger('resize');
     }
     finally { this.startProcessing = false; }
@@ -438,11 +443,13 @@ H5P.ConcordancesPapiJo = (function (Question, $, utilities, sessionModel, stateM
   /** Aggregate views share indexed checking without sequential navigation. */
   ConcordancesPapiJo.prototype.mountAggregateAttempt = function () {
     this.disposeView();
+    this.instruction.text(this.params.l10n.foundationMessage);
+    this.instruction[0].hidden = this.learnerChoice;
     const session = this.selectionSession;
     const document = this.attemptHost.ownerDocument;
     const view = renderer.renderAggregateControls(document, session, {
       domId: this.domId, l10n: this.params.l10n, a11y: this.params.a11y,
-      activity: this.params.activity
+      activity: this.params.activity, categoryFinalized: this.learnerChoice
     });
     this.attemptHost.appendChild(view.element);
     view.sets.forEach((entry, index) => {
@@ -755,8 +762,9 @@ H5P.ConcordancesPapiJo = (function (Question, $, utilities, sessionModel, stateM
     try {
       if (this._resetAttempt()) {
         const controls = this.selectionElements;
-        (this.aggregateMode ? this.aggregateCategorySelect || this.aggregateViews.values().next().value.answerControl
-          : this.learnerChoice ? this.setupElements.modeSelect : controls.categorySelect || controls.answerControl).focus();
+        (this.learnerChoice ? this.setupElements.modeSelect
+          : this.aggregateMode ? this.aggregateCategorySelect || this.aggregateViews.values().next().value.answerControl
+          : controls.categorySelect || controls.answerControl).focus();
         this.trigger('resize');
       }
     }

@@ -166,14 +166,14 @@
         "name": "displayAllSets",
         "type": "boolean",
         "label": "Display all sets on one page",
-        "description": "Display all concordance sets simultaneously. Answers are checked automatically when the learner selects a word or expression.",
+        "description": "Display all concordance sets simultaneously. Answers are checked automatically when the learner selects a word or expression. When learners choose their answer mode, this option applies only to Select word.",
         "default": false,
         "widget": "showWhen",
         "showWhen": {
           "rules": [
             {
               "field": "answerMode",
-              "equals": "dropdown"
+              "equals": ["dropdown", "learner"]
             }
           ],
           "nullWhenHidden": false
